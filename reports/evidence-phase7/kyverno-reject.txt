@@ -1,0 +1,2 @@
+DENY (root pod, no runAsNonRoot): Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy require-non-root error: error: no such key: runAsNonRoot
+ALLOW (non-root pod, runAsNonRoot=true, runAsUser=10001): pod/good-user created — 1/1 Running
