@@ -1,0 +1,38 @@
+# Prometheus recording rules — Campus Event Monitoring System (Phase 6)
+#
+# Pre-computed series used by the Grafana dashboards. Metric names match
+# prometheus.yml, alerts.yml and the dashboards exactly.
+
+groups:
+  - name: greet-service
+    interval: 30s
+    rules:
+      - record: job:http_requests:rate5m
+        expr: sum(rate(flask_http_request_total[5m])) by (job)
+      - record: job:http_errors:rate5m
+        expr: sum(rate(flask_http_request_total{status=~"5.."}[5m])) by (job)
+      - record: job:http_error_ratio:rate5m
+        expr: |
+          sum(rate(flask_http_request_total{status=~"5.."}[5m])) by (job)
+          /
+          sum(rate(flask_http_request_total[5m])) by (job)
+      - record: job:greet_requests:rate5m
+        expr: sum(rate(greet_requests_total[5m])) by (job)
+      - record: job:greet_blocked:rate5m
+        expr: sum(rate(greet_blocked_total[5m])) by (job, reason)
+      - record: job:exploit_attempts:rate5m
+        expr: sum(rate(greet_exploit_attempts_total[5m])) by (job)
+
+  - name: event-streaming
+    interval: 30s
+    rules:
+      - record: job:kafka_messages_in:rate5m
+        expr: sum(rate(kafka_server_brokertopicmetrics_messagesinpersec[5m])) by (job)
+      - record: job:redis_commands:rate5m
+        expr: sum(rate(redis_commands_processed_total[5m])) by (job)
+      - record: job:redis_cache_hit_ratio:rate5m
+        expr: |
+          sum(rate(redis_keyspace_hits_total[5m])) by (job)
+          /
+          (sum(rate(redis_keyspace_hits_total[5m])) by (job)
+           + sum(rate(redis_keyspace_misses_total[5m])) by (job))

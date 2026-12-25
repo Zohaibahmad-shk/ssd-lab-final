@@ -1,0 +1,16 @@
+sent EVT-001 source=room-CS-101    type=classroom_occupancy  status=occupied             partition=2 offset=0
+sent EVT-002 source=room-CS-102    type=classroom_occupancy  status=vacant               partition=1 offset=0
+sent EVT-003 source=lab-NET-01     type=lab_equipment        status=online               partition=2 offset=1
+sent EVT-004 source=lab-NET-01     type=lab_equipment        status=maintenance_required partition=2 offset=2
+sent EVT-005 source=maint-REQ-441  type=maintenance_request  status=open                 partition=1 offset=1
+sent EVT-006 source=room-EE-201    type=classroom_occupancy  status=occupied             partition=1 offset=2
+sent EVT-007 source=lab-DB-02      type=lab_equipment        status=offline              partition=0 offset=0
+sent EVT-008 source=room-CS-103    type=classroom_occupancy  status=occupied             partition=2 offset=3
+sent EVT-009 source=maint-REQ-442  type=maintenance_request  status=in_progress          partition=2 offset=4
+sent EVT-010 source=lab-AI-03      type=lab_equipment        status=online               partition=0 offset=1
+sent EVT-011 source=room-ME-105    type=classroom_occupancy  status=vacant               partition=2 offset=5
+sent EVT-012 source=maint-REQ-441  type=maintenance_request  status=resolved             partition=1 offset=3
+done: 12 event(s) published to topic campus-events
+campus-events:0:2
+campus-events:1:4
+campus-events:2:6

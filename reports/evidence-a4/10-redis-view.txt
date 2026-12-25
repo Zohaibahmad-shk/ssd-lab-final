@@ -1,0 +1,64 @@
+=== Task 4: latest status per source (Redis Hash campus:status) ===
+room-EE-201
+{"event_id": "EVT-104", "source": "room-EE-201", "event_type": "classroom_occupancy", "status": "vacant", "timestamp": "2026-12-18T20:22:56.358572+00:00"}
+lab-NET-01
+{"event_id": "EVT-102", "source": "lab-NET-01", "event_type": "lab_equipment", "status": "online", "timestamp": "2026-12-18T20:22:56.305590+00:00"}
+room-CS-103
+{"event_id": "EVT-106", "source": "room-CS-103", "event_type": "classroom_occupancy", "status": "vacant", "timestamp": "2026-12-18T20:22:56.367227+00:00"}
+lab-DB-02
+{"event_id": "EVT-105", "source": "lab-DB-02", "event_type": "lab_equipment", "status": "online", "timestamp": "2026-12-18T20:22:56.362742+00:00"}
+room-CS-101
+{"event_id": "EVT-101", "source": "room-CS-101", "event_type": "classroom_occupancy", "status": "vacant", "timestamp": "2026-12-18T20:22:56.288173+00:00"}
+room-CS-102
+{"event_id": "EVT-110", "source": "room-CS-102", "event_type": "classroom_occupancy", "status": "occupied", "timestamp": "2026-12-18T20:22:56.380126+00:00"}
+maint-REQ-441
+{"event_id": "EVT-103", "source": "maint-REQ-441", "event_type": "maintenance_request", "status": "resolved", "timestamp": "2026-12-18T20:22:56.309526+00:00"}
+lab-AI-03
+{"event_id": "EVT-108", "source": "lab-AI-03", "event_type": "lab_equipment", "status": "maintenance_required", "timestamp": "2026-12-18T20:22:56.373841+00:00"}
+maint-REQ-442
+{"event_id": "EVT-107", "source": "maint-REQ-442", "event_type": "maintenance_request", "status": "resolved", "timestamp": "2026-12-18T20:22:56.370705+00:00"}
+room-ME-105
+{"event_id": "EVT-109", "source": "room-ME-105", "event_type": "classroom_occupancy", "status": "occupied", "timestamp": "2026-12-18T20:22:56.377531+00:00"}
+
+=== key type (must be hash) ===
+hash
+=== TTL on the per-source heartbeat keys (300 s, set when an event is consumed) ===
+room-CS-101  TTL=209
+lab-NET-01  TTL=209
+maint-REQ-441  TTL=209
+=== TTL on the dedup keys (1 hour) ===
+campus:seen:EVT-001  TTL=3047
+=== all campus keys (33 expected: 1 hash + 10 heartbeat + 22 seen) ===
+campus:last-seen:lab-AI-03
+campus:last-seen:lab-DB-02
+campus:last-seen:lab-NET-01
+campus:last-seen:maint-REQ-441
+campus:last-seen:maint-REQ-442
+campus:last-seen:room-CS-101
+campus:last-seen:room-CS-102
+campus:last-seen:room-CS-103
+campus:last-seen:room-EE-201
+campus:last-seen:room-ME-105
+campus:seen:EVT-001
+campus:seen:EVT-002
+campus:seen:EVT-003
+campus:seen:EVT-004
+campus:seen:EVT-005
+campus:seen:EVT-006
+campus:seen:EVT-007
+campus:seen:EVT-008
+campus:seen:EVT-009
+campus:seen:EVT-010
+campus:seen:EVT-011
+campus:seen:EVT-012
+campus:seen:EVT-101
+campus:seen:EVT-102
+campus:seen:EVT-103
+campus:seen:EVT-104
+campus:seen:EVT-105
+campus:seen:EVT-106
+campus:seen:EVT-107
+campus:seen:EVT-108
+campus:seen:EVT-109
+campus:seen:EVT-110
+campus:status

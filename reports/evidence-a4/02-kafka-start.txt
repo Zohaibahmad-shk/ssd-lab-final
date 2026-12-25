@@ -1,0 +1,25 @@
+Formatting /home/hatch/workspace/cyc386-assignment4/lab/kafka-data with metadata.version 3.8-IV0.
+Kafka starting (pid 3646). Waiting for it to listen on 9092...
+Kafka is up.
+=== create topic campus-events (3 partitions) ===
+Created topic campus-events.
+=== describe topic ===
+Topic: campus-events	TopicId: oGueYMKDTJ6WHbPsc5j7LA	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: campus-events	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: campus-events	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: campus-events	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+=== listener check (must be 127.0.0.1:9092) ===
+LISTEN 0      0          127.0.0.1:9092       0.0.0.0:*    users:(("java",pid=3646,fd=172))
+               total        used        free      shared  buff/cache   available
+Mem:            7997        6127        1568          29         581        1870
+
+=== note: the topic above was deleted and recreated once (producer serializer fix, see evidence/03) ===
+=== current topic (after the recreate, verified on restart) ===
+Topic: campus-events	TopicId: D3Ep9fuETW-pVW_lPjs8zA	PartitionCount: 3	ReplicationFactor: 1
+	Topic: campus-events	Partition: 0	Leader: 1	Replicas: 1	Isr: 1
+	Topic: campus-events	Partition: 1	Leader: 1	Replicas: 1	Isr: 1
+	Topic: campus-events	Partition: 2	Leader: 1	Replicas: 1	Isr: 1
+Group offsets after the restart (lag 0 on all partitions):
+campus-monitor campus-events 0 2 2 0
+campus-monitor campus-events 2 7 7 0
+campus-monitor campus-events 1 4 4 0

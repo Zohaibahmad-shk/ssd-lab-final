@@ -1,0 +1,19 @@
+Lab note: the lab directory is mode 2770 (root only), so the binaries were
+copied unchanged to /tmp/nonroot-demo/ to run them as the unprivileged user.
+Checksums (identical copies):
+e171849d8aeb906a2f0571022e621dd546fbdddd47ddef7976ff49b42e4c6374  /tmp/nonroot-demo/vuln
+e171849d8aeb906a2f0571022e621dd546fbdddd47ddef7976ff49b42e4c6374  /home/hatch/workspace/cyc386-assignment3/src/vuln
+631239e4d7f7499762ee9005b0cdf6b2cc47771a97b9ad6ca692b8aeaae52f3e  /tmp/nonroot-demo/vuln_fixed
+631239e4d7f7499762ee9005b0cdf6b2cc47771a97b9ad6ca692b8aeaae52f3e  /home/hatch/workspace/cyc386-assignment3/src/vuln_fixed
+
+$ runuser -u nobody -- id
+uid=65534(nobody) gid=65534(nogroup) groups=65534(nogroup)
+$ runuser -u nobody -- /tmp/nonroot-demo/vuln Zohaib
+Hello, Zohaib!
+exit=0
+$ runuser -u nobody -- /tmp/nonroot-demo/vuln_fixed Zohaib
+Hello, Zohaib!
+exit=0
+$ runuser -u nobody -- /tmp/nonroot-demo/vuln_fixed --echo "hello %x %x"
+hello %x %x
+exit=0

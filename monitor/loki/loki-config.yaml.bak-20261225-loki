@@ -1,0 +1,56 @@
+# Loki — Campus Event Monitoring System (Phase 6)
+#
+# Localhost-only lab config. Loki listens on 127.0.0.1:3100 only and
+# stores chunks/indices on the local filesystem under /tmp/loki-data
+# (lab data — delete it any time; nothing here is production retention).
+# Run: loki -config.file=monitor/loki/loki-config.yaml
+
+auth_enabled: false
+
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 3100
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9096
+  log_level: info
+
+common:
+  path_prefix: /tmp/loki-data
+  storage:
+    filesystem:
+      chunks_directory: /tmp/loki-data/chunks
+      rules_directory: /tmp/loki-data/rules
+  replication_factor: 1
+  ring:
+    instance_addr: 127.0.0.1
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-12-25
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+storage_config:
+  filesystem:
+    directory: /tmp/loki-data/chunks
+
+compactor:
+  working_directory: /tmp/loki-data/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 150
+
+limits_config:
+  retention_period: 168h   # 7 days — lab retention only
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+
+ruler:
+  alertmanager_url: http://127.0.0.1:9093

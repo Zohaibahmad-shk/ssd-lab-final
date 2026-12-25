@@ -1,0 +1,101 @@
+{{/* Event-streaming workers: 2 consumer Deployments + 3 one-shot Jobs. */}}
+{{- $root := . }}
+{{- range $w := list (dict "name" "kafka-consumer" "kind" "Deployment" "cmd" "kafka_consumer.py" "replicas" $root.Values.replicas.kafkaConsumer)
+                    (dict "name" "pulsar-consumer" "kind" "Deployment" "cmd" "pulsar_consumer.py" "replicas" $root.Values.replicas.pulsarConsumer) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $w.name }}
+  namespace: {{ $root.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $w.name }}
+    app.kubernetes.io/component: event-streaming
+spec:
+  replicas: {{ $w.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $w.name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $w.name }}
+        app.kubernetes.io/component: event-streaming
+    spec:
+      serviceAccountName: event-streaming
+      automountServiceAccountToken: {{ $root.Values.security.automountServiceAccountToken }}
+      securityContext:
+        {{- include "campus.podSecurityContext" $root | nindent 8 }}
+      containers:
+        - name: {{ $w.name }}
+          image: {{ $root.Values.images.eventStreaming | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["python3", {{ $w.cmd | quote }}]
+          envFrom:
+            - configMapRef:
+                name: event-streaming-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          securityContext:
+            {{- include "campus.containerSecurityContext" $root | nindent 12 }}
+          resources:
+            {{- toYaml $root.Values.resources.small | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- include "campus.tmpVolume" $root | nindent 8 }}
+{{- end }}
+{{- range $w := list (dict "name" "kafka-producer" "cmd" "kafka_producer.py")
+                    (dict "name" "pulsar-producer" "cmd" "pulsar_producer.py")
+                    (dict "name" "monitor" "cmd" "monitor.py") }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $w.name }}
+  namespace: {{ $root.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $w.name }}
+    app.kubernetes.io/component: event-streaming
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $w.name }}
+        app.kubernetes.io/component: event-streaming
+    spec:
+      restartPolicy: Never
+      serviceAccountName: event-streaming
+      automountServiceAccountToken: {{ $root.Values.security.automountServiceAccountToken }}
+      securityContext:
+        {{- include "campus.podSecurityContext" $root | nindent 8 }}
+      containers:
+        - name: {{ $w.name }}
+          image: {{ $root.Values.images.eventStreaming | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["python3", {{ $w.cmd | quote }}]
+          envFrom:
+            - configMapRef:
+                name: event-streaming-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          securityContext:
+            {{- include "campus.containerSecurityContext" $root | nindent 12 }}
+          resources:
+            {{- toYaml $root.Values.resources.small | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- include "campus.tmpVolume" $root | nindent 8 }}
+{{- end }}

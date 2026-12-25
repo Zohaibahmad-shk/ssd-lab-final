@@ -1,0 +1,38 @@
+# RBAC - least privilege (Phase 4)
+#
+# Only one Role exists in this project: it lets the Redis StatefulSet's
+# ServiceAccount READ the redis-auth Secret and the redis-config
+# ConfigMap, and nothing else. Every other ServiceAccount has no
+# RoleBinding at all, because those pods never call the Kubernetes API.
+# (CIS Kubernetes Benchmark 5.1.1 - least privilege; 5.1.5 - no default
+# ServiceAccount use; 5.1.6 - no ClusterRoleBindings.)
+# Apply: kubectl apply -f rbac.yaml
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: redis-config-reader
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: redis
+rules:
+  - apiGroups: [""]
+    resources: ["secrets", "configmaps"]
+    resourceNames: ["redis-auth", "redis-config"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: redis-config-reader
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: redis
+subjects:
+  - kind: ServiceAccount
+    name: redis
+    namespace: ssd-lab
+roleRef:
+  kind: Role
+  name: redis-config-reader
+  apiGroup: rbac.authorization.k8s.io

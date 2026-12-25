@@ -1,0 +1,205 @@
+# docker-compose.override.yml - HARDENED overlay (CYC386 SSD Lab Final, Phase 4)
+#
+# Usage (on the student's WSL Ubuntu laptop):
+#   cp .env.example .env        # set a real REDIS_PASSWORD first
+#   docker compose up -d --build
+#   docker compose run --rm kafka-producer
+#   docker compose run --rm pulsar-producer
+#   docker compose run --rm monitor
+#
+# What this file does on top of docker-compose.yml (which keeps the
+# Kafka 3.8.0 / Pulsar 3.3.2 / Redis 7.4 service topology unchanged):
+#   * non-root user (10001) on every service, read-only root filesystem,
+#     cap_drop: ALL, security_opt no-new-privileges (CIS Docker 5.x)
+#   * CPU/memory limits + reservations on every service
+#   * healthchecks so `docker compose ps` shows real readiness
+#   * tmpfs for the only writable paths the apps need (/tmp)
+#   * secrets via the .env file only - nothing baked into any image
+#   * adds the two application services (greet-service, event-streaming
+#     workers) that docker-compose.yml does not define yet
+#   * network stays internal (campus-net, internal: true) - only the
+#     127.0.0.1 port mappings in the base file are published
+#
+# NOTE: NOT executed on this machine (no Docker here). Static validation
+# only - see reports/04-validation-log.txt.
+
+x-hardening: &hardening
+  user: "10001:10001"
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m
+
+x-limits-small: &limits-small
+  deploy:
+    resources:
+      limits:
+        cpus: "0.50"
+        memory: 512M
+      reservations:
+        cpus: "0.10"
+        memory: 128M
+
+services:
+  kafka:
+    environment:
+      KAFKA_OPTS: "-Djava.net.preferIPv4Stack=true -Djava.io.tmpdir=/opt/kafka"
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "127.0.0.1:9092", "--list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+
+  pulsar:
+    environment:
+      PULSAR_EXTRA_OPTS: "-Djava.net.preferIPv4Stack=true -Djava.io.tmpdir=/pulsar/data"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/admin/v2/brokers/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+
+  redis:
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+
+  # ---- application services (new in Phase 4) ----
+
+  greet-service:
+    build:
+      context: ..
+      dockerfile: docker/greet-service/Dockerfile
+    image: campus-greet-service:1.0
+    container_name: campus-greet
+    <<: [*hardening, *limits-small]
+    environment:
+      VULN_BIN: /app/vuln_fixed
+      WEB_CHECKS: "1"
+    ports:
+      - "127.0.0.1:5000:5000"
+    networks:
+      - campus-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/', timeout=5)\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  kafka-producer:
+    build:
+      context: ..
+      dockerfile: docker/event-streaming/Dockerfile
+    image: campus-event-streaming:1.0
+    <<: [*hardening, *limits-small]
+    command: ["python3", "kafka_producer.py"]
+    env_file:
+      - .env
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      REDIS_HOST: redis
+    networks:
+      - campus-net
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    profiles:
+      - run-once
+
+  kafka-consumer:
+    build:
+      context: ..
+      dockerfile: docker/event-streaming/Dockerfile
+    image: campus-event-streaming:1.0
+    <<: [*hardening, *limits-small]
+    command: ["python3", "kafka_consumer.py"]
+    env_file:
+      - .env
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      REDIS_HOST: redis
+    networks:
+      - campus-net
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  pulsar-producer:
+    build:
+      context: ..
+      dockerfile: docker/event-streaming/Dockerfile
+    image: campus-event-streaming:1.0
+    <<: [*hardening, *limits-small]
+    command: ["python3", "pulsar_producer.py"]
+    env_file:
+      - .env
+    environment:
+      PULSAR_SERVICE_URL: pulsar://pulsar:6650
+      REDIS_HOST: redis
+    networks:
+      - campus-net
+    depends_on:
+      pulsar:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    profiles:
+      - run-once
+
+  pulsar-consumer:
+    build:
+      context: ..
+      dockerfile: docker/event-streaming/Dockerfile
+    image: campus-event-streaming:1.0
+    <<: [*hardening, *limits-small]
+    command: ["python3", "pulsar_consumer.py"]
+    env_file:
+      - .env
+    environment:
+      PULSAR_SERVICE_URL: pulsar://pulsar:6650
+      REDIS_HOST: redis
+    networks:
+      - campus-net
+    depends_on:
+      pulsar:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  monitor:
+    build:
+      context: ..
+      dockerfile: docker/event-streaming/Dockerfile
+    image: campus-event-streaming:1.0
+    <<: [*hardening, *limits-small]
+    command: ["python3", "monitor.py"]
+    env_file:
+      - .env
+    environment:
+      REDIS_HOST: redis
+    networks:
+      - campus-net
+    depends_on:
+      redis:
+        condition: service_healthy
+    profiles:
+      - run-once

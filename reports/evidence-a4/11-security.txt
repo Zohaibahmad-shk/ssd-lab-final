@@ -1,0 +1,53 @@
+=== Task 5: controls active ===
+
+--- 1. Network isolation: every listener is 127.0.0.1 only ---
+Redis  (evidence/01): 127.0.0.1:6379
+Kafka  (evidence/02): 127.0.0.1:9092  (Kafka was stopped before Pulsar started - one JVM at a time on this machine)
+Pulsar (evidence/06): 127.0.0.1:6650
+Listeners live right now (Pulsar + Redis; Kafka stopped):
+LISTEN 0      0          127.0.0.1:8080       0.0.0.0:*    users:(("java",pid=12501,fd=416))      
+LISTEN 0      0          127.0.0.1:6379       0.0.0.0:*    users:(("redis-server",pid=16167,fd=8))
+LISTEN 0      0          127.0.0.1:6650       0.0.0.0:*    users:(("java",pid=12501,fd=415))      
+
+--- 2. Redis authentication (full test in evidence/01) ---
+requirepass is set from the .env file (never in a submitted config); no password -> NOAUTH, wrong password -> WRONGPASS, correct password -> PONG.
+
+--- 3. Bindings from the submitted configs ---
+deployment/redis/redis.conf:
+bind 127.0.0.1
+port 6379
+protected-mode yes
+appendonly yes
+deployment/kafka/server.properties:
+listeners=PLAINTEXT://127.0.0.1:9092,CONTROLLER://127.0.0.1:29093
+advertised.listeners=PLAINTEXT://127.0.0.1:9092
+log.dirs=/home/hatch/workspace/cyc386-assignment4/lab/kafka-data
+lab/pulsar-standalone.conf (local-binary run):
+bindAddress=127.0.0.1
+bindAddresses=
+advertisedAddress=127.0.0.1
+
+--- 4. Input validation (allow-list + 4 KB size limit, events.py) ---
+bad event_type     -> (False, 'event_type not in allow-list: door_opened')
+bad status         -> (False, 'status not in allow-list: half_open')
+missing timestamp  -> (False, 'missing or empty field: timestamp')
+valid event        -> (True, '')
+
+--- 5. Reliability + duplicate handling (see evidence/04 and evidence/05) ---
+Consumer restart: 5 events stored, consumer killed, restarted, remaining 7 stored, lag 0.
+Duplicate: EVT-001 re-published, consumer printed 'DUPLICATE EVT-001 skipped', Redis stayed at 12 distinct events.
+
+--- 6. Secrets: no password in any submitted file ---
+deployment/redis/redis.conf:# starts redis with --requirepass "$REDIS_PASSWORD" from the .env file,
+deployment/redis/redis.conf:# requirepass is set on the command line from $REDIS_PASSWORD (see README.md).
+deployment/docker-compose.yml:            --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+src/kafka_consumer.py:                       password=os.environ.get("REDIS_PASSWORD"),
+src/monitor.py:                    password=os.environ.get("REDIS_PASSWORD"),
+(only ${REDIS_PASSWORD} references and the .env.example placeholder appear; the real value lives only in lab/.env, which is NOT in the ZIP)
+
+--- 7. All three services live at once (final check, after the config-path fix) ---
+LISTEN 0      0          127.0.0.1:9092       0.0.0.0:*    users:(("java",pid=19899,fd=223))
+LISTEN 0      0          127.0.0.1:8080       0.0.0.0:*    users:(("java",pid=12501,fd=416))
+LISTEN 0      0          127.0.0.1:6379       0.0.0.0:*    users:(("redis-server",pid=19884,fd=8))
+LISTEN 0      0          127.0.0.1:6650       0.0.0.0:*    users:(("java",pid=12501,fd=415))
+Kafka (9092), Pulsar broker (6650) + web (8080), Redis (6379) - every one on 127.0.0.1 only.

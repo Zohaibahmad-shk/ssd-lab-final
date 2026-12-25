@@ -1,0 +1,133 @@
+# Redis - StatefulSet + Service (Phase 4)
+#
+# redis:7.4 (pinned), AOF persistence, password required. The password
+# comes ONLY from the redis-auth Secret (placeholder value in
+# secrets.yaml - replace before applying); it never appears in this file.
+# Config mirrors docker/configs/redis.conf.
+#
+# Hardening: runAsNonRoot (uid 999 = the redis user in the official
+# image), fsGroup 999, seccomp RuntimeDefault, readOnlyRootFilesystem
+# with emptyDir /tmp, allowPrivilegeEscalation false, drop ALL caps,
+# resource limits, readiness probe (AUTH + PING via the Secret),
+# no service-account token.
+#
+# NOTE: NOT deployed on this machine (no Kubernetes here). Verify on the
+# student's laptop that the probe authenticates and that AOF writes land
+# on the PVC. See reports/04-cis-compliance-report.md (NOT VERIFIED).
+# Apply: kubectl apply -f redis-statefulset.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: redis
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: 6379
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: redis
+spec:
+  serviceName: redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: redis
+    spec:
+      serviceAccountName: redis
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7.4
+          imagePullPolicy: IfNotPresent
+          command:
+            - redis-server
+            - /etc/redis/redis.conf
+            - --requirepass
+            - $(REDIS_PASSWORD)
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+            - name: redis-config-volume
+              mountPath: /etc/redis/redis.conf
+              subPath: redis.conf
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - redis-cli -a "$REDIS_PASSWORD" ping | grep -q PONG
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: redis-config-volume
+          configMap:
+            name: redis-config
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+        labels:
+          app.kubernetes.io/component: redis
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi

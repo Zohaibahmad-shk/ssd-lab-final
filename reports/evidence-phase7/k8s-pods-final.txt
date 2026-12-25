@@ -1,0 +1,11 @@
+NAME                               READY   STATUS      RESTARTS      AGE     IP             NODE       NOMINATED NODE   READINESS GATES
+greet-service-86789b4b4b-984hj     1/1     Running     0             3m15s   10.244.0.145   minikube   <none>           <none>
+greet-service-86789b4b4b-nkxql     1/1     Running     0             3m27s   10.244.0.158   minikube   <none>           <none>
+kafka-0                            1/1     Running     0             3m26s   10.244.0.55    minikube   <none>           <none>
+kafka-consumer-6c7786dbf8-6jj7q    1/1     Running     0             73s     10.244.0.32    minikube   <none>           <none>
+kafka-producer-k898d               0/1     Completed   0             73s     10.244.0.41    minikube   <none>           <none>
+monitor-69k65                      0/1     Completed   0             73s     10.244.0.150   minikube   <none>           <none>
+pulsar-0                           1/1     Running     0             9m20s   10.244.0.139   minikube   <none>           <none>
+pulsar-consumer-78799bff87-hhl5m   0/1     Completed   2 (39s ago)   73s     10.244.0.87    minikube   <none>           <none>
+pulsar-producer-cxd4r              0/1     Completed   0             73s     10.244.0.164   minikube   <none>           <none>
+redis-0                            1/1     Running     0             9m20s   10.244.0.110   minikube   <none>           <none>

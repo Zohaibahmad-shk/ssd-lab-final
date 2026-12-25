@@ -1,0 +1,23 @@
+# PodDisruptionBudgets - Campus Event Monitoring System (Phase 4)
+#
+# Only greet-service gets a PDB: it is the one workload with >1 replica
+# (2), so minAvailable: 1 keeps the demo reachable during a voluntary
+# drain. The single-replica StatefulSets (kafka, pulsar, redis) and the
+# single-replica consumers deliberately have NO PDB - a PDB with
+# minAvailable: 1 on a 1-replica workload blocks every voluntary
+# eviction (including node drains), which is worse than no PDB in a lab.
+# The Jobs (producers, monitor) are one-shot and need no PDB either.
+# Apply: kubectl apply -f poddisruptionbudgets.yaml
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: greet-service
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/name: greet-service
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: greet-service

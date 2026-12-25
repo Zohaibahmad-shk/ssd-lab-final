@@ -1,0 +1,93 @@
+# CYC386 SSD Lab Final — Deploy pipeline (Phase 6, brief §6 Phase 6)
+#
+# NOT RUN YET. No registry, no cluster and no Helm release exist in this
+# environment. The first deploy happens from GitHub after push, gated on
+# the CI workflow passing. Nothing here deploys on its own: the
+# workflow_run gate is the only trigger besides a manual dispatch.
+#
+# Registry is GHCR (placeholder registry for the lab — replace
+# REGISTRY below if the team moves to Docker Hub). No real credentials
+# are in this file; the GitHub token is injected by the runner.
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: "lab"
+        type: choice
+        options: [lab, staging]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/cyc386-greet-hardened
+  HELM_RELEASE: campus-greet
+  HELM_NAMESPACE: campus-lab
+
+jobs:
+  deploy:
+    name: Build, push and deploy (gated on CI green)
+    runs-on: ubuntu-24.04
+    # Gate: deploy ONLY when the CI workflow concluded successfully.
+    # A failed or cancelled CI run never reaches this job.
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    environment: lab
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker/greet-service/
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+      - name: Re-scan pushed image with Trivy (fail on CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+      - name: Helm upgrade (localhost lab cluster — kubeconfig secret)
+        # KUBECONFIG_B64 is a repository secret holding the base64
+        # kubeconfig of the lab Minikube cluster. No cluster exists in
+        # this environment, so this step has never run.
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}
+        run: |
+          mkdir -p ~/.kube
+          echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          helm upgrade --install ${{ env.HELM_RELEASE }} k8s/helm/campus-greet \
+            --namespace ${{ env.HELM_NAMESPACE }} --create-namespace \
+            --set image.repository=${{ env.IMAGE_NAME }} \
+            --set image.tag=${{ github.sha }} \
+            --wait --timeout 5m
+      - name: Verify rollout (fail if pods are not Ready)
+        run: |
+          kubectl -n ${{ env.HELM_NAMESPACE }} rollout status \
+            deployment/${{ env.HELM_RELEASE }} --timeout=5m
+          kubectl -n ${{ env.HELM_NAMESPACE }} get pods -l app=campus-greet

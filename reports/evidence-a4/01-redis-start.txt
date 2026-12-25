@@ -1,0 +1,15 @@
+=== Redis restart (clean shutdown, AOF persistence reloads the data) ===
+Redis started (pid 16167)
+=== listener (must be 127.0.0.1:6379 only) ===
+LISTEN 0      0          127.0.0.1:6379       0.0.0.0:*    users:(("redis-server",pid=16167,fd=8))
+=== auth test: no password ===
+NOAUTH Authentication required.
+=== auth test: wrong password ===
+AUTH failed: WRONGPASS invalid username-password pair or user is disabled.
+NOAUTH Authentication required.
+=== auth test: correct password (from .env) ===
+PONG
+=== server version + key count after reload (data survived the restart) ===
+redis_version:8.12.2
+process_id:16167
+33

@@ -1,0 +1,25 @@
+test_admin_admin_ok_200 (test_auth.AuthTestCase.test_admin_admin_ok_200) ... ok
+test_admin_analyst_forbidden_403 (test_auth.AuthTestCase.test_admin_analyst_forbidden_403) ... ok
+test_admin_bad_token_401 (test_auth.AuthTestCase.test_admin_bad_token_401) ... ok
+test_admin_expired_token_401 (test_auth.AuthTestCase.test_admin_expired_token_401) ... ok
+test_admin_missing_bearer_prefix_401 (test_auth.AuthTestCase.test_admin_missing_bearer_prefix_401) ... ok
+test_admin_no_token_401 (test_auth.AuthTestCase.test_admin_no_token_401) ... ok
+test_admin_viewer_forbidden_403 (test_auth.AuthTestCase.test_admin_viewer_forbidden_403) ... ok
+test_create_and_decode_token (test_auth.AuthTestCase.test_create_and_decode_token) ... ok
+test_expired_token_rejected (test_auth.AuthTestCase.test_expired_token_rejected) ... ok
+test_health_public (test_auth.AuthTestCase.test_health_public) ... ok
+test_login_each_role (test_auth.AuthTestCase.test_login_each_role) ... ok
+test_login_get_not_allowed (test_auth.AuthTestCase.test_login_get_not_allowed) ... ok
+test_login_missing_fields_400 (test_auth.AuthTestCase.test_login_missing_fields_400) ... ok
+test_login_rate_limit_429 (test_auth.AuthTestCase.test_login_rate_limit_429) ... ok
+test_login_success_returns_token (test_auth.AuthTestCase.test_login_success_returns_token) ... ok
+test_login_unknown_user_401 (test_auth.AuthTestCase.test_login_unknown_user_401) ... ok
+test_login_wrong_password_401 (test_auth.AuthTestCase.test_login_wrong_password_401) ... ok
+test_security_headers_present (test_auth.AuthTestCase.test_security_headers_present) ... ok
+test_tampered_token_rejected (test_auth.AuthTestCase.test_tampered_token_rejected) ... ok
+test_wrong_secret_rejected (test_auth.AuthTestCase.test_wrong_secret_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.024s
+
+OK

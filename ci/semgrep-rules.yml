@@ -1,0 +1,64 @@
+# Semgrep rules — banned unsafe C APIs (CYC386 SSD Lab Final, Phase 6)
+#
+# REAL rules, written from the sketch in
+# docs/A3-integration-final-lab-notes.md (Control 1). They were drafted
+# there; this file is the deployable version.
+# Run locally:  semgrep --config ci/semgrep-rules.yml src/binary-exploit/
+# In CI:        the Semgrep gate in ci.yml runs with --error, so any
+#               ERROR match FAILS THE BUILD.
+# Status: written, never run (no Semgrep execution in this environment).
+
+rules:
+  - id: cyc386-no-unsafe-strcpy
+    pattern: strcpy($DST, $SRC)
+    message: "Banned API: strcpy has no bounds check (CWE-121). Use strncpy with an explicit length check, or strlcpy."
+    languages: [c]
+    severity: ERROR
+
+  - id: cyc386-no-unsafe-strcat
+    pattern: strcat($DST, $SRC)
+    message: "Banned API: strcat has no bounds check (CWE-121). Use strncat with an explicit length check, or strlcat."
+    languages: [c]
+    severity: ERROR
+
+  - id: cyc386-no-unsafe-sprintf
+    pattern: sprintf($DST, $FMT, ...)
+    message: "Banned API: sprintf has no bounds check (CWE-121). Use snprintf with the destination size."
+    languages: [c]
+    severity: ERROR
+
+  - id: cyc386-no-gets
+    pattern: gets($BUF)
+    message: "Banned API: gets cannot be used safely (CWE-242) — removed from C11. Use fgets with a size limit."
+    languages: [c]
+    severity: ERROR
+
+  - id: cyc386-no-format-string
+    # Flags printf/sprintf-family calls where the format argument is NOT a
+    # string literal — i.e. user input used as the format string (CWE-134).
+    # A literal format string (printf("Hello %s", name)) does not match.
+    patterns:
+      - pattern-either:
+          - pattern: printf($X, ...)
+          - pattern: fprintf($F, $X, ...)
+          - pattern: sprintf($D, $X, ...)
+      - metavariable-pattern:
+          metavariable: $X
+          pattern-not-regex: '^"'
+    message: "Format-string risk (CWE-134): never pass a non-literal as the printf format argument. Use printf(\"%s\", user_input)."
+    languages: [c]
+    severity: ERROR
+
+  - id: cyc386-no-system-user-input
+    # system()/popen() with a non-literal command string — command
+    # injection risk (CWE-78) when the string is built from user input.
+    patterns:
+      - pattern-either:
+          - pattern: system($X)
+          - pattern: popen($X, ...)
+      - metavariable-pattern:
+          metavariable: $X
+          pattern-not-regex: '^"'
+    message: "Command injection risk (CWE-78): system()/popen() with a non-literal command. Use execve with an argv array instead."
+    languages: [c]
+    severity: ERROR

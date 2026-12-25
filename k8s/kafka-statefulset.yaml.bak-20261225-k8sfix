@@ -1,0 +1,192 @@
+# Kafka - StatefulSet + headless Service + Service (Phase 4)
+#
+# KRaft mode (no Zookeeper), 1 replica - lab topology, same settings as
+# docker/docker-compose.yml and docker/configs/server.properties.
+# Image: apache/kafka:3.8.0 (pinned, never :latest).
+#
+# Hardening: runAsNonRoot (uid 10001), fsGroup 10001 so the PVC is
+# group-writable, seccomp RuntimeDefault, readOnlyRootFilesystem with
+# emptyDir /tmp, allowPrivilegeEscalation false, drop ALL caps,
+# resource limits, readiness probe on port 9092, no service-account
+# token (automountServiceAccountToken: false).
+#
+# NOTE: NOT deployed on this machine (no Kubernetes here). The non-root
+# Kafka run is a design decision - verify on the student's laptop that
+# the broker starts as uid 10001 against the PVC (fsGroup) before the
+# demo. See reports/04-cis-compliance-report.md (status NOT VERIFIED).
+# Apply: kubectl apply -f kafka-statefulset.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-headless
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: kafka
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/component: kafka
+  ports:
+    - name: plaintext
+      port: 9092
+      targetPort: 9092
+      protocol: TCP
+    - name: controller
+      port: 29093
+      targetPort: 29093
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: kafka
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: kafka
+  ports:
+    - name: plaintext
+      port: 9092
+      targetPort: 9092
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: kafka
+spec:
+  serviceName: kafka-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: kafka
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: kafka
+    spec:
+      serviceAccountName: kafka
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # KRaft storage must be formatted once before the broker starts.
+        # Runs as the same non-root user; skips formatting if the volume
+        # already contains a formatted cluster (idempotent).
+        - name: format-storage
+          image: apache/kafka:3.8.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              if [ ! -f /var/lib/kafka/data/.formatted ]; then
+                CLUSTER_ID="$(/opt/kafka/bin/kafka-storage.sh random-uuid)"
+                /opt/kafka/bin/kafka-storage.sh format -t "$CLUSTER_ID" --config /etc/kafka/server.properties --ignore-formatted
+                touch /var/lib/kafka/data/.formatted
+              fi
+          envFrom:
+            - configMapRef:
+                name: kafka-config
+          volumeMounts:
+            - name: kafka-data
+              mountPath: /var/lib/kafka/data
+            - name: kafka-config-volume
+              mountPath: /etc/kafka/server.properties
+              subPath: server.properties
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      containers:
+        - name: kafka
+          image: apache/kafka:3.8.0
+          imagePullPolicy: IfNotPresent
+          command: ["/opt/kafka/bin/kafka-server-start.sh", "/etc/kafka/server.properties"]
+          envFrom:
+            - configMapRef:
+                name: kafka-config
+          ports:
+            - name: plaintext
+              containerPort: 9092
+              protocol: TCP
+            - name: controller
+              containerPort: 29093
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: kafka-data
+              mountPath: /var/lib/kafka/data
+            - name: kafka-config-volume
+              mountPath: /etc/kafka/server.properties
+              subPath: server.properties
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+      volumes:
+        - name: kafka-config-volume
+          configMap:
+            name: kafka-config-file
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: kafka-data
+        labels:
+          app.kubernetes.io/component: kafka
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

@@ -1,0 +1,13 @@
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: greet-service
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: greet-service
+spec:
+  minAvailable: {{ .Values.podDisruptionBudget.greetServiceMinAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: greet-service

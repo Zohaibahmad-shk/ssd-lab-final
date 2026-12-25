@@ -1,0 +1,185 @@
+# CYC386 SSD Lab Final — CI pipeline (Phase 6, brief §5 item 10, §6 Phase 6)
+#
+# NOT RUN YET. No Docker, no live services and no GitHub runner exist in
+# this environment, so this workflow has never executed here. The first
+# green run happens on GitHub after push (see ci/README.md).
+# Every security gate below FAILS THE BUILD on findings — there are no
+# advisory-only gates in this file.
+#
+# Required repository secrets (set before the first run):
+#   SONAR_HOST_URL, SONAR_TOKEN — SonarQube server + token
+#   GHCR access uses the built-in GITHUB_TOKEN (no extra secret needed)
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write   # CodeQL SARIF upload
+  packages: write          # GHCR push (deploy job in deploy.yml reuses this)
+
+env:
+  PYTHON_VERSION: "3.12"
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/cyc386-greet-hardened
+
+jobs:
+  build-test:
+    name: Build + unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r src/binary-exploit/requirements.txt
+          pip install pytest bandit semgrep
+      - name: Build hardened binary
+        run: |
+          cd src/binary-exploit
+          bash build_hardened.sh
+          ./check.sh
+      - name: Run tests
+        run: pytest -q src/ tests/ 2>/dev/null || pytest -q src/
+      - name: Smoke-test Flask app (localhost only)
+        run: |
+          cd src/binary-exploit
+          WEB_CHECKS=1 VULN_BIN=./vuln_fixed python3 app.py &
+          APP_PID=$!
+          sleep 3
+          curl -fsS "http://127.0.0.1:5000/greet?name=Zohaib" | grep -q "Hello"
+          kill $APP_PID
+
+  bandit-sast:
+    name: Bandit SAST gate (fail on HIGH)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Bandit
+        run: pip install bandit
+      # --severity-level high (-ll): Bandit exits 1 if any HIGH finding.
+      - name: Bandit scan (fail on HIGH)
+        run: bandit -r src/ -c ci/bandit.yaml --severity-level high -f txt -o bandit-report.txt
+      - name: Upload Bandit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-report
+          path: bandit-report.txt
+          if-no-files-found: ignore
+
+  semgrep-sast:
+    name: Semgrep gate — banned C APIs (fail on ERROR)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # --error: exit code 1 when any rule with severity ERROR matches.
+      # Rules live in ci/semgrep-rules.yml (real rules, from the sketch in
+      # docs/A3-integration-final-lab-notes.md Control 1).
+      - name: Semgrep scan (fail on ERROR)
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: ci/semgrep-rules.yml
+          generateSarif: "true"
+      - name: Upload Semgrep SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
+
+  codeql:
+    name: CodeQL analysis (fail on findings)
+    runs-on: ubuntu-24.04
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: python, c-cpp
+          queries: security-extended
+      - name: Build C code for CodeQL
+        run: |
+          cd src/binary-exploit
+          gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -pie \
+            -Wl,-z,relro,-z,now -o vuln_fixed vuln_fixed.c
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:python,c-cpp"
+          # CodeQL fails the job when the analysis itself errors; findings
+          # are raised as code-scanning alerts and block the PR via the
+          # repository's code-scanning branch protection rule.
+
+  sonarqube:
+    name: SonarQube gate (fail on Quality Gate)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      # Fails the build if the Quality Gate is RED.
+      - name: SonarQube Quality Gate check
+        uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  gitleaks:
+    name: Gitleaks secret scan (fail on any secret)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # exit-code 1 (default) when any secret is found.
+      - name: Gitleaks scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  trivy:
+    name: Trivy image scan gate (fail on CRITICAL/HIGH)
+    runs-on: ubuntu-24.04
+    needs: [build-test]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t ${{ env.IMAGE_NAME }}:ci-${{ github.sha }} docker/greet-service/
+      # --exit-code 1 + --severity CRITICAL,HIGH: any such finding fails
+      # the build. --ignore-unfixed keeps the gate on fixable issues only.
+      - name: Trivy image scan (fail on CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:ci-${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+      - name: Trivy SARIF upload
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif

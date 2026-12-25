@@ -1,0 +1,126 @@
+# CYC386 SSD Lab Final — DAST pipeline (Phase 6, brief §5 item 10, §6 Phase 6)
+#
+# NOT RUN YET. OWASP ZAP cannot run in this environment (no Docker, no
+# live services). The first ZAP run happens on GitHub after push, or on
+# the laptop with the exact docker command in ci/README.md.
+# The baseline scan FAILS THE BUILD when any FAIL-level rule triggers
+# (zap-baseline.py exits 1 on FAIL findings by default).
+
+name: DAST
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"   # weekly Monday 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/cyc386-greet-hardened
+
+jobs:
+  zap-baseline:
+    name: OWASP ZAP baseline scan (fail on FAIL)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hardened image
+        run: docker build -t ${{ env.IMAGE_NAME }}:dast-${{ github.sha }} docker/greet-service/
+      - name: Start the app (localhost only)
+        run: |
+          docker run -d --name greet-dast --read-only --cap-drop=ALL \
+            --tmpfs /tmp -p 127.0.0.1:5000:5000 \
+            ${{ env.IMAGE_NAME }}:dast-${{ github.sha }}
+          # Wait for the app to answer before scanning.
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:5000/ >/dev/null && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:5000/ >/dev/null
+      - name: ZAP baseline scan
+        # zap-baseline.py exits 1 when any FAIL-level alert is raised.
+        # -t target, -r HTML report, -J JSON report, -I = do NOT fail on
+        # WARN (only FAIL fails the build); remove -I to fail on WARN too.
+        run: |
+          mkdir -p zap-output
+          docker run --rm --network host \
+            -v "$PWD/zap-output:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+              -t http://127.0.0.1:5000 \
+              -r zap-baseline-report.html \
+              -J zap-baseline-report.json \
+              -I
+      - name: Fail the build if ZAP raised FAIL alerts
+        # zap-baseline.py already exits 1 on FAIL, but the JSON report is
+        # checked explicitly so the gate is visible even if the runner
+        # behaviour changes: any alert with riskcode 3 (High) fails.
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          with open("zap-output/zap-baseline-report.json") as f:
+              report = json.load(f)
+          fails = [s for s in report.get("site", [{}])[0].get("alerts", [])
+                   if s.get("riskcode") == "3"]
+          if fails:
+              print(f"ZAP FAIL: {len(fails)} High-risk alert(s):")
+              for a in fails:
+                  print(" -", a.get("name"))
+              sys.exit(1)
+          print("ZAP: no High-risk alerts.")
+          PY
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: zap-output/
+      - name: Stop the app
+        if: always()
+        run: docker rm -f greet-dast || true
+
+  zap-api-endpoints:
+    name: ZAP API scan of /greet (fail on FAIL)
+    runs-on: ubuntu-24.04
+    needs: [zap-baseline]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hardened image
+        run: docker build -t ${{ env.IMAGE_NAME }}:dast-${{ github.sha }} docker/greet-service/
+      - name: Start the app (localhost only)
+        run: |
+          docker run -d --name greet-dast-api --read-only --cap-drop=ALL \
+            --tmpfs /tmp -p 127.0.0.1:5000:5000 \
+            ${{ env.IMAGE_NAME }}:dast-${{ github.sha }}
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:5000/ >/dev/null && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:5000/ >/dev/null
+      # Targeted scan of the two real endpoints: GET / and GET /greet.
+      # /greet is the A3 attack surface (user input -> native helper binary).
+      - name: ZAP baseline scan (targeted)
+        run: |
+          mkdir -p zap-output-api
+          docker run --rm --network host \
+            -v "$PWD/zap-output-api:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+              -t "http://127.0.0.1:5000/greet?name=Zohaib" \
+              -r zap-api-report.html \
+              -J zap-api-report.json \
+              -I
+      - name: Upload ZAP API reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-api-report
+          path: zap-output-api/
+      - name: Stop the app
+        if: always()
+        run: docker rm -f greet-dast-api || true

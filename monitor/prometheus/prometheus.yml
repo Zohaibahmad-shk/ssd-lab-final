@@ -1,0 +1,96 @@
+# Prometheus — Campus Event Monitoring System (Phase 6)
+#
+# Localhost-only lab config. All scrape targets are 127.0.0.1 on the
+# laptop; nothing here reaches the internet or another machine.
+# Run: prometheus --config.file=monitor/prometheus/prometheus.yml
+#
+# NOTE — Flask /metrics: src/binary-exploit/app.py exposes /metrics
+# directly (minimal in-process exposition, no extra dependency —
+# added 23 Dec 2026, verified live the same day). The flask-greet job
+# below scrapes it. Exact metric names the app exposes:
+#   greet_requests_total, greet_blocked_total{reason},
+#   greet_exploit_attempts_total, greet_helper_failures_total,
+#   flask_http_request_total{method,status},
+#   flask_http_request_duration_seconds_bucket/_sum/_count
+# Grafana dashboards and alerts.yml use exactly these names.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+  - recording-rules.yml
+
+scrape_configs:
+  # Prometheus itself.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+
+  # Greet service (Flask app, A3) — /metrics exposed by the app itself
+  # (in-process exposition, verified live 23 Dec 2026).
+  # Port 5000 = docker/greet-service (localhost-only mapping).
+  - job_name: flask-greet
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:5000"]
+        labels:
+          service: greet-service
+          component: web
+
+  # Kafka broker — JMX exporter sidecar (kafka_jmx_exporter, port 9308).
+  # Broker itself listens on 127.0.0.1:9092 (docker-compose.yml).
+  - job_name: kafka
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:9308"]
+        labels:
+          service: kafka
+          component: broker
+
+  # Pulsar standalone — built-in Prometheus endpoint on its admin port.
+  # Pulsar listens on 127.0.0.1:6650 (binary) / 127.0.0.1:8080 (admin).
+  - job_name: pulsar
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:8080"]
+        labels:
+          service: pulsar
+          component: broker
+
+  # Redis — redis_exporter sidecar (port 9121).
+  # Redis itself listens on 127.0.0.1:6379 with --requirepass.
+  - job_name: redis
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:9121"]
+        labels:
+          service: redis
+          component: cache
+
+  # Host metrics.
+  - job_name: node
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels:
+          component: host
+
+  # Container metrics (all Docker containers, incl. greet-service, kafka,
+  # pulsar, redis). cAdvisor default port 8080 clashes with Pulsar's
+  # admin port on this laptop, so cAdvisor runs on 18080.
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["127.0.0.1:18080"]
+        labels:
+          component: containers
+
+  # Falco runtime alerts — Falco's Prometheus metrics endpoint
+  # (falco --webserver-enabled, port 8765). Exposes falco_events_total.
+  - job_name: falco
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:8765"]
+        labels:
+          service: falco
+          component: runtime-security

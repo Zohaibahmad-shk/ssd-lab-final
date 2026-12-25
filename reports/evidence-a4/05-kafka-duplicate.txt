@@ -1,0 +1,17 @@
+=== duplicate-delivery test ===
+Re-publish EVT-001 (same event_id, new timestamp) to show the consumer rejects it:
+sent EVT-001 source=room-CS-101    type=classroom_occupancy  status=occupied             partition=2 offset=6
+done: 1 event(s) published to topic campus-events
+--- consumer reads the re-published event ---
+consumer started: group=campus-monitor topic=campus-events (Ctrl-C to stop)
+DUPLICATE EVT-001 skipped (already processed)
+summary: received=1 stored=0 duplicates skipped=1 invalid=0
+--- Redis state unchanged (still 12 distinct events) ---
+sources tracked: 10 | distinct events processed: 12
+Note: Redis holds only the LATEST status. Full history lives in the
+Kafka/Pulsar topics, which keep every event until retention expires.
+--- group lag still 0 ---
+     
+campus-monitor campus-events 0 2 2 0
+campus-monitor campus-events 2 7 7 0
+campus-monitor campus-events 1 4 4 0

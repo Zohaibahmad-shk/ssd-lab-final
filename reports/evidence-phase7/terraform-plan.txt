@@ -1,0 +1,1101 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [32m+[0m create[0m
+
+Terraform will perform the following actions:
+
+[1m  # kubernetes_deployment.kafka[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_deployment" "kafka" {
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m wait_for_rollout = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "kafka"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "kafka"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m min_ready_seconds         = 0
+          [32m+[0m[0m paused                    = false
+          [32m+[0m[0m progress_deadline_seconds = 600
+          [32m+[0m[0m replicas                  = "1"
+          [32m+[0m[0m revision_history_limit    = 10
+
+          [32m+[0m[0m selector {
+              [32m+[0m[0m match_labels = {
+                  [32m+[0m[0m "app"       = "campus-events"
+                  [32m+[0m[0m "component" = "kafka"
+                }
+            }
+
+          [32m+[0m[0m strategy (known after apply)
+
+          [32m+[0m[0m template {
+              [32m+[0m[0m metadata {
+                  [32m+[0m[0m annotations      = {
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject"                     = "true"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-kafka"        = "secret/data/campus/kafka/scram"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-pulsar"       = "secret/data/campus/pulsar/jwt"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-redis"        = "secret/data/campus/redis"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-template-kafka-jaas" = <<-EOT
+                            {{- with secret "secret/data/campus/kafka/scram" -}}
+                            KafkaServer {
+                              org.apache.kafka.common.security.scram.ScramLoginModule required
+                              username="{{ .Data.data.broker_username }}"
+                              password="{{ .Data.data.broker_password }}";
+                            };
+                            {{- end -}}
+                        EOT
+                      [32m+[0m[0m "vault.hashicorp.com/role"                             = "campus-events-app"
+                    }
+                  [32m+[0m[0m generation       = (known after apply)
+                  [32m+[0m[0m labels           = {
+                      [32m+[0m[0m "app"       = "campus-events"
+                      [32m+[0m[0m "component" = "kafka"
+                      [32m+[0m[0m "managedBy" = "terraform"
+                      [32m+[0m[0m "phase"     = "phase-5"
+                    }
+                  [32m+[0m[0m name             = (known after apply)
+                  [32m+[0m[0m resource_version = (known after apply)
+                  [32m+[0m[0m uid              = (known after apply)
+                }
+              [32m+[0m[0m spec {
+                  [32m+[0m[0m automount_service_account_token  = true
+                  [32m+[0m[0m dns_policy                       = "ClusterFirst"
+                  [32m+[0m[0m enable_service_links             = true
+                  [32m+[0m[0m host_ipc                         = false
+                  [32m+[0m[0m host_network                     = false
+                  [32m+[0m[0m host_pid                         = false
+                  [32m+[0m[0m hostname                         = (known after apply)
+                  [32m+[0m[0m node_name                        = (known after apply)
+                  [32m+[0m[0m restart_policy                   = "Always"
+                  [32m+[0m[0m scheduler_name                   = (known after apply)
+                  [32m+[0m[0m service_account_name             = "campus-events-app"
+                  [32m+[0m[0m share_process_namespace          = false
+                  [32m+[0m[0m termination_grace_period_seconds = 30
+
+                  [32m+[0m[0m container {
+                      [32m+[0m[0m image                      = "apache/kafka:3.8.0"
+                      [32m+[0m[0m image_pull_policy          = (known after apply)
+                      [32m+[0m[0m name                       = "kafka"
+                      [32m+[0m[0m stdin                      = false
+                      [32m+[0m[0m stdin_once                 = false
+                      [32m+[0m[0m termination_message_path   = "/dev/termination-log"
+                      [32m+[0m[0m termination_message_policy = (known after apply)
+                      [32m+[0m[0m tty                        = false
+
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_NODE_ID"
+                          [32m+[0m[0m value = "1"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_PROCESS_ROLES"
+                          [32m+[0m[0m value = "broker,controller"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_CONTROLLER_QUORUM_VOTERS"
+                          [32m+[0m[0m value = "1@kafka:29093"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_LISTENERS"
+                          [32m+[0m[0m value = "SASL_SSL://:9092,CONTROLLER://:29093"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_ADVERTISED_LISTENERS"
+                          [32m+[0m[0m value = "SASL_SSL://kafka:9092"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_CONTROLLER_LISTENER_NAMES"
+                          [32m+[0m[0m value = "CONTROLLER"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_LISTENER_SECURITY_PROTOCOL_MAP"
+                          [32m+[0m[0m value = "CONTROLLER:PLAINTEXT,SASL_SSL:SASL_SSL"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_SASL_ENABLED_MECHANISMS"
+                          [32m+[0m[0m value = "SCRAM-SHA-512"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL"
+                          [32m+[0m[0m value = "SCRAM-SHA-512"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR"
+                          [32m+[0m[0m value = "1"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR"
+                          [32m+[0m[0m value = "1"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR"
+                          [32m+[0m[0m value = "1"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS"
+                          [32m+[0m[0m value = "0"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_HEAP_OPTS"
+                          [32m+[0m[0m value = "-Xmx1G -Xms512M"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "KAFKA_OPTS"
+                          [32m+[0m[0m value = "-Djava.net.preferIPv4Stack=true -Djava.security.auth.login.config=/vault/secrets/kafka-jaas.conf"
+                        }
+
+                      [32m+[0m[0m port {
+                          [32m+[0m[0m container_port = 9092
+                          [32m+[0m[0m name           = "sasl-ssl"
+                          [32m+[0m[0m protocol       = "TCP"
+                        }
+
+                      [32m+[0m[0m readiness_probe {
+                          [32m+[0m[0m failure_threshold     = 3
+                          [32m+[0m[0m initial_delay_seconds = 30
+                          [32m+[0m[0m period_seconds        = 10
+                          [32m+[0m[0m success_threshold     = 1
+                          [32m+[0m[0m timeout_seconds       = 1
+
+                          [32m+[0m[0m tcp_socket {
+                              [32m+[0m[0m port = "9092"
+                            }
+                        }
+
+                      [32m+[0m[0m resources {
+                          [32m+[0m[0m limits   = {
+                              [32m+[0m[0m "cpu"    = "1000m"
+                              [32m+[0m[0m "memory" = "1Gi"
+                            }
+                          [32m+[0m[0m requests = {
+                              [32m+[0m[0m "cpu"    = "500m"
+                              [32m+[0m[0m "memory" = "512Mi"
+                            }
+                        }
+
+                      [32m+[0m[0m security_context {
+                          [32m+[0m[0m allow_privilege_escalation = false
+                          [32m+[0m[0m privileged                 = false
+                          [32m+[0m[0m read_only_root_filesystem  = false
+
+                          [32m+[0m[0m capabilities {
+                              [32m+[0m[0m drop = [
+                                  [32m+[0m[0m "ALL",
+                                ]
+                            }
+                        }
+
+                      [32m+[0m[0m volume_mount {
+                          [32m+[0m[0m mount_path        = "/var/lib/kafka/data"
+                          [32m+[0m[0m mount_propagation = "None"
+                          [32m+[0m[0m name              = "kafka-data"
+                          [32m+[0m[0m read_only         = false
+                        }
+                    }
+
+                  [32m+[0m[0m image_pull_secrets (known after apply)
+
+                  [32m+[0m[0m readiness_gate (known after apply)
+
+                  [32m+[0m[0m security_context {
+                      [32m+[0m[0m run_as_non_root = true
+                      [32m+[0m[0m run_as_user     = "1000"
+
+                      [32m+[0m[0m seccomp_profile {
+                          [32m+[0m[0m type = "RuntimeDefault"
+                        }
+                    }
+
+                  [32m+[0m[0m volume {
+                      [32m+[0m[0m name = "kafka-data"
+
+                      [32m+[0m[0m persistent_volume_claim {
+                          [32m+[0m[0m claim_name = "kafka-data"
+                          [32m+[0m[0m read_only  = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_deployment.pulsar[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_deployment" "pulsar" {
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m wait_for_rollout = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "pulsar"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "pulsar"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m min_ready_seconds         = 0
+          [32m+[0m[0m paused                    = false
+          [32m+[0m[0m progress_deadline_seconds = 600
+          [32m+[0m[0m replicas                  = "1"
+          [32m+[0m[0m revision_history_limit    = 10
+
+          [32m+[0m[0m selector {
+              [32m+[0m[0m match_labels = {
+                  [32m+[0m[0m "app"       = "campus-events"
+                  [32m+[0m[0m "component" = "pulsar"
+                }
+            }
+
+          [32m+[0m[0m strategy (known after apply)
+
+          [32m+[0m[0m template {
+              [32m+[0m[0m metadata {
+                  [32m+[0m[0m annotations      = {
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject"               = "true"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-kafka"  = "secret/data/campus/kafka/scram"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-pulsar" = "secret/data/campus/pulsar/jwt"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-redis"  = "secret/data/campus/redis"
+                      [32m+[0m[0m "vault.hashicorp.com/role"                       = "campus-events-app"
+                    }
+                  [32m+[0m[0m generation       = (known after apply)
+                  [32m+[0m[0m labels           = {
+                      [32m+[0m[0m "app"       = "campus-events"
+                      [32m+[0m[0m "component" = "pulsar"
+                      [32m+[0m[0m "managedBy" = "terraform"
+                      [32m+[0m[0m "phase"     = "phase-5"
+                    }
+                  [32m+[0m[0m name             = (known after apply)
+                  [32m+[0m[0m resource_version = (known after apply)
+                  [32m+[0m[0m uid              = (known after apply)
+                }
+              [32m+[0m[0m spec {
+                  [32m+[0m[0m automount_service_account_token  = true
+                  [32m+[0m[0m dns_policy                       = "ClusterFirst"
+                  [32m+[0m[0m enable_service_links             = true
+                  [32m+[0m[0m host_ipc                         = false
+                  [32m+[0m[0m host_network                     = false
+                  [32m+[0m[0m host_pid                         = false
+                  [32m+[0m[0m hostname                         = (known after apply)
+                  [32m+[0m[0m node_name                        = (known after apply)
+                  [32m+[0m[0m restart_policy                   = "Always"
+                  [32m+[0m[0m scheduler_name                   = (known after apply)
+                  [32m+[0m[0m service_account_name             = "campus-events-app"
+                  [32m+[0m[0m share_process_namespace          = false
+                  [32m+[0m[0m termination_grace_period_seconds = 30
+
+                  [32m+[0m[0m container {
+                      [32m+[0m[0m command                    = [
+                          [32m+[0m[0m "bin/pulsar",
+                          [32m+[0m[0m "standalone",
+                        ]
+                      [32m+[0m[0m image                      = "apachepulsar/pulsar:3.3.2"
+                      [32m+[0m[0m image_pull_policy          = (known after apply)
+                      [32m+[0m[0m name                       = "pulsar"
+                      [32m+[0m[0m stdin                      = false
+                      [32m+[0m[0m stdin_once                 = false
+                      [32m+[0m[0m termination_message_path   = "/dev/termination-log"
+                      [32m+[0m[0m termination_message_policy = (known after apply)
+                      [32m+[0m[0m tty                        = false
+
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_MEM"
+                          [32m+[0m[0m value = "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=256m"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_EXTRA_OPTS"
+                          [32m+[0m[0m value = "-Djava.net.preferIPv4Stack=true"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_PREFIX_authenticationEnabled"
+                          [32m+[0m[0m value = "true"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_PREFIX_authorizationEnabled"
+                          [32m+[0m[0m value = "true"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_PREFIX_authenticationProviders"
+                          [32m+[0m[0m value = "org.apache.pulsar.broker.authentication.AuthenticationProviderToken"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_PREFIX_tokenPublicKey"
+                          [32m+[0m[0m value = "file:///vault/secrets/pulsar-public.key"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_PREFIX_superUserRoles"
+                          [32m+[0m[0m value = "admin"
+                        }
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name  = "PULSAR_PREFIX_brokerDeleteInactiveTopicsEnabled"
+                          [32m+[0m[0m value = "false"
+                        }
+
+                      [32m+[0m[0m port {
+                          [32m+[0m[0m container_port = 6650
+                          [32m+[0m[0m name           = "broker"
+                          [32m+[0m[0m protocol       = "TCP"
+                        }
+                      [32m+[0m[0m port {
+                          [32m+[0m[0m container_port = 8080
+                          [32m+[0m[0m name           = "admin"
+                          [32m+[0m[0m protocol       = "TCP"
+                        }
+
+                      [32m+[0m[0m readiness_probe {
+                          [32m+[0m[0m failure_threshold     = 3
+                          [32m+[0m[0m initial_delay_seconds = 30
+                          [32m+[0m[0m period_seconds        = 10
+                          [32m+[0m[0m success_threshold     = 1
+                          [32m+[0m[0m timeout_seconds       = 1
+
+                          [32m+[0m[0m tcp_socket {
+                              [32m+[0m[0m port = "6650"
+                            }
+                        }
+
+                      [32m+[0m[0m resources {
+                          [32m+[0m[0m limits   = {
+                              [32m+[0m[0m "cpu"    = "1000m"
+                              [32m+[0m[0m "memory" = "1Gi"
+                            }
+                          [32m+[0m[0m requests = {
+                              [32m+[0m[0m "cpu"    = "500m"
+                              [32m+[0m[0m "memory" = "512Mi"
+                            }
+                        }
+
+                      [32m+[0m[0m security_context {
+                          [32m+[0m[0m allow_privilege_escalation = false
+                          [32m+[0m[0m privileged                 = false
+                          [32m+[0m[0m read_only_root_filesystem  = false
+
+                          [32m+[0m[0m capabilities {
+                              [32m+[0m[0m drop = [
+                                  [32m+[0m[0m "ALL",
+                                ]
+                            }
+                        }
+
+                      [32m+[0m[0m volume_mount {
+                          [32m+[0m[0m mount_path        = "/pulsar/data"
+                          [32m+[0m[0m mount_propagation = "None"
+                          [32m+[0m[0m name              = "pulsar-data"
+                          [32m+[0m[0m read_only         = false
+                        }
+                    }
+
+                  [32m+[0m[0m image_pull_secrets (known after apply)
+
+                  [32m+[0m[0m readiness_gate (known after apply)
+
+                  [32m+[0m[0m security_context {
+                      [32m+[0m[0m run_as_non_root = true
+                      [32m+[0m[0m run_as_user     = "1000"
+
+                      [32m+[0m[0m seccomp_profile {
+                          [32m+[0m[0m type = "RuntimeDefault"
+                        }
+                    }
+
+                  [32m+[0m[0m volume {
+                      [32m+[0m[0m name = "pulsar-data"
+
+                      [32m+[0m[0m persistent_volume_claim {
+                          [32m+[0m[0m claim_name = "pulsar-data"
+                          [32m+[0m[0m read_only  = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_deployment.redis[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_deployment" "redis" {
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m wait_for_rollout = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "redis"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "redis"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m min_ready_seconds         = 0
+          [32m+[0m[0m paused                    = false
+          [32m+[0m[0m progress_deadline_seconds = 600
+          [32m+[0m[0m replicas                  = "1"
+          [32m+[0m[0m revision_history_limit    = 10
+
+          [32m+[0m[0m selector {
+              [32m+[0m[0m match_labels = {
+                  [32m+[0m[0m "app"       = "campus-events"
+                  [32m+[0m[0m "component" = "redis"
+                }
+            }
+
+          [32m+[0m[0m strategy (known after apply)
+
+          [32m+[0m[0m template {
+              [32m+[0m[0m metadata {
+                  [32m+[0m[0m annotations      = {
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject"               = "true"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-kafka"  = "secret/data/campus/kafka/scram"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-pulsar" = "secret/data/campus/pulsar/jwt"
+                      [32m+[0m[0m "vault.hashicorp.com/agent-inject-secret-redis"  = "secret/data/campus/redis"
+                      [32m+[0m[0m "vault.hashicorp.com/role"                       = "campus-events-app"
+                    }
+                  [32m+[0m[0m generation       = (known after apply)
+                  [32m+[0m[0m labels           = {
+                      [32m+[0m[0m "app"       = "campus-events"
+                      [32m+[0m[0m "component" = "redis"
+                      [32m+[0m[0m "managedBy" = "terraform"
+                      [32m+[0m[0m "phase"     = "phase-5"
+                    }
+                  [32m+[0m[0m name             = (known after apply)
+                  [32m+[0m[0m resource_version = (known after apply)
+                  [32m+[0m[0m uid              = (known after apply)
+                }
+              [32m+[0m[0m spec {
+                  [32m+[0m[0m automount_service_account_token  = true
+                  [32m+[0m[0m dns_policy                       = "ClusterFirst"
+                  [32m+[0m[0m enable_service_links             = true
+                  [32m+[0m[0m host_ipc                         = false
+                  [32m+[0m[0m host_network                     = false
+                  [32m+[0m[0m host_pid                         = false
+                  [32m+[0m[0m hostname                         = (known after apply)
+                  [32m+[0m[0m node_name                        = (known after apply)
+                  [32m+[0m[0m restart_policy                   = "Always"
+                  [32m+[0m[0m scheduler_name                   = (known after apply)
+                  [32m+[0m[0m service_account_name             = "campus-events-app"
+                  [32m+[0m[0m share_process_namespace          = false
+                  [32m+[0m[0m termination_grace_period_seconds = 30
+
+                  [32m+[0m[0m container {
+                      [32m+[0m[0m command                    = [
+                          [32m+[0m[0m "/bin/sh",
+                          [32m+[0m[0m "-c",
+                          [32m+[0m[0m "redis-server --bind 127.0.0.1 --port 6379 --protected-mode yes --requirepass \"$REDIS_PASSWORD\" --appendonly yes --dir /data",
+                        ]
+                      [32m+[0m[0m image                      = "redis:7.4"
+                      [32m+[0m[0m image_pull_policy          = (known after apply)
+                      [32m+[0m[0m name                       = "redis"
+                      [32m+[0m[0m stdin                      = false
+                      [32m+[0m[0m stdin_once                 = false
+                      [32m+[0m[0m termination_message_path   = "/dev/termination-log"
+                      [32m+[0m[0m termination_message_policy = (known after apply)
+                      [32m+[0m[0m tty                        = false
+
+                      [32m+[0m[0m env {
+                          [32m+[0m[0m name = "REDIS_PASSWORD"
+
+                          [32m+[0m[0m value_from {
+                              [32m+[0m[0m secret_key_ref {
+                                  [32m+[0m[0m key  = "password"
+                                  [32m+[0m[0m name = "campus-secrets"
+                                }
+                            }
+                        }
+
+                      [32m+[0m[0m port {
+                          [32m+[0m[0m container_port = 6379
+                          [32m+[0m[0m name           = "redis"
+                          [32m+[0m[0m protocol       = "TCP"
+                        }
+
+                      [32m+[0m[0m readiness_probe {
+                          [32m+[0m[0m failure_threshold     = 3
+                          [32m+[0m[0m initial_delay_seconds = 10
+                          [32m+[0m[0m period_seconds        = 5
+                          [32m+[0m[0m success_threshold     = 1
+                          [32m+[0m[0m timeout_seconds       = 1
+
+                          [32m+[0m[0m tcp_socket {
+                              [32m+[0m[0m port = "6379"
+                            }
+                        }
+
+                      [32m+[0m[0m resources {
+                          [32m+[0m[0m limits   = {
+                              [32m+[0m[0m "cpu"    = "500m"
+                              [32m+[0m[0m "memory" = "512Mi"
+                            }
+                          [32m+[0m[0m requests = {
+                              [32m+[0m[0m "cpu"    = "250m"
+                              [32m+[0m[0m "memory" = "256Mi"
+                            }
+                        }
+
+                      [32m+[0m[0m security_context {
+                          [32m+[0m[0m allow_privilege_escalation = false
+                          [32m+[0m[0m privileged                 = false
+                          [32m+[0m[0m read_only_root_filesystem  = false
+
+                          [32m+[0m[0m capabilities {
+                              [32m+[0m[0m drop = [
+                                  [32m+[0m[0m "ALL",
+                                ]
+                            }
+                        }
+
+                      [32m+[0m[0m volume_mount {
+                          [32m+[0m[0m mount_path        = "/data"
+                          [32m+[0m[0m mount_propagation = "None"
+                          [32m+[0m[0m name              = "redis-data"
+                          [32m+[0m[0m read_only         = false
+                        }
+                    }
+
+                  [32m+[0m[0m image_pull_secrets (known after apply)
+
+                  [32m+[0m[0m readiness_gate (known after apply)
+
+                  [32m+[0m[0m security_context {
+                      [32m+[0m[0m run_as_non_root = true
+                      [32m+[0m[0m run_as_user     = "1000"
+
+                      [32m+[0m[0m seccomp_profile {
+                          [32m+[0m[0m type = "RuntimeDefault"
+                        }
+                    }
+
+                  [32m+[0m[0m volume {
+                      [32m+[0m[0m name = "redis-data"
+
+                      [32m+[0m[0m persistent_volume_claim {
+                          [32m+[0m[0m claim_name = "redis-data"
+                          [32m+[0m[0m read_only  = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_namespace.campus_events[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_namespace" "campus_events" {
+      [32m+[0m[0m id                               = (known after apply)
+      [32m+[0m[0m wait_for_default_service_account = false
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # kubernetes_network_policy.allow_kafka_clients[0][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy" "allow_kafka_clients" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "kafka"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "allow-kafka-clients"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+            ]
+
+          [32m+[0m[0m ingress {
+              [32m+[0m[0m from {
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "role" = "event-client"
+                        }
+                    }
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "9092"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+              [32m+[0m[0m match_labels = {
+                  [32m+[0m[0m "app"       = "campus-events"
+                  [32m+[0m[0m "component" = "kafka"
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy.allow_pulsar_clients[0][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy" "allow_pulsar_clients" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "pulsar"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "allow-pulsar-clients"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+            ]
+
+          [32m+[0m[0m ingress {
+              [32m+[0m[0m from {
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "role" = "event-client"
+                        }
+                    }
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "6650"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "8080"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+              [32m+[0m[0m match_labels = {
+                  [32m+[0m[0m "app"       = "campus-events"
+                  [32m+[0m[0m "component" = "pulsar"
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy.allow_redis_clients[0][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy" "allow_redis_clients" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "redis"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "allow-redis-clients"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+            ]
+
+          [32m+[0m[0m ingress {
+              [32m+[0m[0m from {
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "role" = "event-client"
+                        }
+                    }
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "6379"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+              [32m+[0m[0m match_labels = {
+                  [32m+[0m[0m "app"       = "campus-events"
+                  [32m+[0m[0m "component" = "redis"
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy.default_deny[0][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy" "default_deny" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "default-deny-ingress"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+            ]
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_persistent_volume_claim.kafka_data[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_persistent_volume_claim" "kafka_data" {
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m wait_until_bound = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "kafka"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "kafka-data"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m access_modes       = [
+              [32m+[0m[0m "ReadWriteOnce",
+            ]
+          [32m+[0m[0m storage_class_name = "standard"
+          [32m+[0m[0m volume_mode        = (known after apply)
+          [32m+[0m[0m volume_name        = (known after apply)
+
+          [32m+[0m[0m resources {
+              [32m+[0m[0m requests = {
+                  [32m+[0m[0m "storage" = "5Gi"
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_persistent_volume_claim.pulsar_data[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_persistent_volume_claim" "pulsar_data" {
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m wait_until_bound = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "pulsar"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "pulsar-data"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m access_modes       = [
+              [32m+[0m[0m "ReadWriteOnce",
+            ]
+          [32m+[0m[0m storage_class_name = "standard"
+          [32m+[0m[0m volume_mode        = (known after apply)
+          [32m+[0m[0m volume_name        = (known after apply)
+
+          [32m+[0m[0m resources {
+              [32m+[0m[0m requests = {
+                  [32m+[0m[0m "storage" = "5Gi"
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_persistent_volume_claim.redis_data[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_persistent_volume_claim" "redis_data" {
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m wait_until_bound = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "redis"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "redis-data"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m access_modes       = [
+              [32m+[0m[0m "ReadWriteOnce",
+            ]
+          [32m+[0m[0m storage_class_name = "standard"
+          [32m+[0m[0m volume_mode        = (known after apply)
+          [32m+[0m[0m volume_name        = (known after apply)
+
+          [32m+[0m[0m resources {
+              [32m+[0m[0m requests = {
+                  [32m+[0m[0m "storage" = "2Gi"
+                }
+            }
+        }
+    }
+
+[1m  # kubernetes_service.kafka[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_service" "kafka" {
+      [32m+[0m[0m id                     = (known after apply)
+      [32m+[0m[0m status                 = (known after apply)
+      [32m+[0m[0m wait_for_load_balancer = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "kafka"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "kafka"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m allocate_load_balancer_node_ports = true
+          [32m+[0m[0m cluster_ip                        = (known after apply)
+          [32m+[0m[0m cluster_ips                       = (known after apply)
+          [32m+[0m[0m external_traffic_policy           = (known after apply)
+          [32m+[0m[0m health_check_node_port            = (known after apply)
+          [32m+[0m[0m internal_traffic_policy           = (known after apply)
+          [32m+[0m[0m ip_families                       = (known after apply)
+          [32m+[0m[0m ip_family_policy                  = (known after apply)
+          [32m+[0m[0m publish_not_ready_addresses       = false
+          [32m+[0m[0m selector                          = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "kafka"
+            }
+          [32m+[0m[0m session_affinity                  = "None"
+          [32m+[0m[0m type                              = "ClusterIP"
+
+          [32m+[0m[0m port {
+              [32m+[0m[0m name        = "sasl-ssl"
+              [32m+[0m[0m node_port   = (known after apply)
+              [32m+[0m[0m port        = 9092
+              [32m+[0m[0m protocol    = "TCP"
+              [32m+[0m[0m target_port = "9092"
+            }
+
+          [32m+[0m[0m session_affinity_config (known after apply)
+        }
+    }
+
+[1m  # kubernetes_service.pulsar[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_service" "pulsar" {
+      [32m+[0m[0m id                     = (known after apply)
+      [32m+[0m[0m status                 = (known after apply)
+      [32m+[0m[0m wait_for_load_balancer = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "pulsar"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "pulsar"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m allocate_load_balancer_node_ports = true
+          [32m+[0m[0m cluster_ip                        = (known after apply)
+          [32m+[0m[0m cluster_ips                       = (known after apply)
+          [32m+[0m[0m external_traffic_policy           = (known after apply)
+          [32m+[0m[0m health_check_node_port            = (known after apply)
+          [32m+[0m[0m internal_traffic_policy           = (known after apply)
+          [32m+[0m[0m ip_families                       = (known after apply)
+          [32m+[0m[0m ip_family_policy                  = (known after apply)
+          [32m+[0m[0m publish_not_ready_addresses       = false
+          [32m+[0m[0m selector                          = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "pulsar"
+            }
+          [32m+[0m[0m session_affinity                  = "None"
+          [32m+[0m[0m type                              = "ClusterIP"
+
+          [32m+[0m[0m port {
+              [32m+[0m[0m name        = "broker"
+              [32m+[0m[0m node_port   = (known after apply)
+              [32m+[0m[0m port        = 6650
+              [32m+[0m[0m protocol    = "TCP"
+              [32m+[0m[0m target_port = "6650"
+            }
+          [32m+[0m[0m port {
+              [32m+[0m[0m name        = "admin"
+              [32m+[0m[0m node_port   = (known after apply)
+              [32m+[0m[0m port        = 8080
+              [32m+[0m[0m protocol    = "TCP"
+              [32m+[0m[0m target_port = "8080"
+            }
+
+          [32m+[0m[0m session_affinity_config (known after apply)
+        }
+    }
+
+[1m  # kubernetes_service.redis[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_service" "redis" {
+      [32m+[0m[0m id                     = (known after apply)
+      [32m+[0m[0m status                 = (known after apply)
+      [32m+[0m[0m wait_for_load_balancer = true
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "redis"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "redis"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m allocate_load_balancer_node_ports = true
+          [32m+[0m[0m cluster_ip                        = (known after apply)
+          [32m+[0m[0m cluster_ips                       = (known after apply)
+          [32m+[0m[0m external_traffic_policy           = (known after apply)
+          [32m+[0m[0m health_check_node_port            = (known after apply)
+          [32m+[0m[0m internal_traffic_policy           = (known after apply)
+          [32m+[0m[0m ip_families                       = (known after apply)
+          [32m+[0m[0m ip_family_policy                  = (known after apply)
+          [32m+[0m[0m publish_not_ready_addresses       = false
+          [32m+[0m[0m selector                          = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "component" = "redis"
+            }
+          [32m+[0m[0m session_affinity                  = "None"
+          [32m+[0m[0m type                              = "ClusterIP"
+
+          [32m+[0m[0m port {
+              [32m+[0m[0m name        = "redis"
+              [32m+[0m[0m node_port   = (known after apply)
+              [32m+[0m[0m port        = 6379
+              [32m+[0m[0m protocol    = "TCP"
+              [32m+[0m[0m target_port = "6379"
+            }
+
+          [32m+[0m[0m session_affinity_config (known after apply)
+        }
+    }
+
+[1m  # kubernetes_service_account.app[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_service_account" "app" {
+      [32m+[0m[0m automount_service_account_token = true
+      [32m+[0m[0m default_secret_name             = (known after apply)
+      [32m+[0m[0m id                              = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m annotations      = {
+              [32m+[0m[0m "vault.hashicorp.com/role" = "campus-events-app"
+            }
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app"       = "campus-events"
+              [32m+[0m[0m "managedBy" = "terraform"
+              [32m+[0m[0m "phase"     = "phase-5"
+            }
+          [32m+[0m[0m name             = "campus-events-app"
+          [32m+[0m[0m namespace        = "campus-events"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # null_resource.vault_ready[0m will be created
+[0m  [32m+[0m[0m resource "null_resource" "vault_ready" {
+      [32m+[0m[0m id       = (known after apply)
+      [32m+[0m[0m triggers = {
+          [32m+[0m[0m "injected_secret" = "campus-secrets"
+          [32m+[0m[0m "note"            = "Vault must be unsealed and the setup scripts run before terraform apply. See iac/README.md."
+          [32m+[0m[0m "setup_scripts"   = "vault/setup-kafka-scram.sh, vault/setup-pulsar-jwt.sh, vault/setup-redis-password.sh"
+          [32m+[0m[0m "vault_addr"      = "http://127.0.0.1:8200"
+        }
+    }
+
+[1mPlan:[0m 16 to add, 0 to change, 0 to destroy.
+[0m
+Changes to Outputs:
+  [32m+[0m[0m kafka_service              = "kafka.campus-events.svc.cluster.local:9092"
+  [32m+[0m[0m kafka_topics               = [
+      [32m+[0m[0m "campus-events",
+      [32m+[0m[0m "campus-alerts",
+    ]
+  [32m+[0m[0m namespace                  = "campus-events"
+  [32m+[0m[0m network_policies_enabled   = true
+  [32m+[0m[0m pulsar_admin_service       = "pulsar.campus-events.svc.cluster.local:8080"
+  [32m+[0m[0m pulsar_service             = "pulsar.campus-events.svc.cluster.local:6650"
+  [32m+[0m[0m redis_service              = "redis.campus-events.svc.cluster.local:6379"
+  [32m+[0m[0m service_account            = "campus-events-app"
+  [32m+[0m[0m vault_addr                 = "http://127.0.0.1:8200"
+  [32m+[0m[0m vault_injected_secret_name = "campus-secrets"
+[90m
+─────────────────────────────────────────────────────────────────────────────[0m
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

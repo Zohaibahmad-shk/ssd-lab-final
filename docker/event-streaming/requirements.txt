@@ -1,0 +1,7 @@
+# Pinned dependencies for the event-streaming workers.
+# Installed in the build stage of docker/event-streaming/Dockerfile.
+# Versions pinned (CIS Docker Benchmark 4.9 - use specific image/package
+# versions; no floating or :latest equivalents).
+kafka-python==2.3.2
+pulsar-client==3.13.0
+redis==5.2.1

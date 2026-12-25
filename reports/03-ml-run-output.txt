@@ -1,0 +1,11 @@
+Anomaly-detection prototype - IsolationForest
+seed=42 samples=2000 anomaly_fraction=0.050
+dataset: 2000 samples (1900 normal, 100 anomaly, 5.0% anomalies)
+train: 1400 samples (70 anomalies) | test: 600 samples (30 anomalies)
+confusion matrix (test): TP=29 FP=0 TN=570 FN=1
+precision=1.0000 recall=0.9667 F1=0.9831
+traffic_spike n=8 detected=7 recall=0.875
+oversized_payload n=5 detected=5 recall=1.000
+error_storm n=6 detected=6 recall=1.000
+duplicate_storm n=11 detected=11 recall=1.000
+normal minutes flagged (FP): 0 of 570

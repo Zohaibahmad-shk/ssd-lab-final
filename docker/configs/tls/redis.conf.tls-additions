@@ -1,0 +1,49 @@
+# Redis redis.conf — TLS additions (Phase 3)
+#
+# DESIGN-ONLY. These lines are to be appended to
+# docker/configs/redis.conf on the LAPTOP deployment. No Redis server
+# runs in this environment, so these settings have NOT been applied to
+# or tested against a live Redis.
+#
+# How to use (laptop): generate certificates with
+#   docker/configs/tls/gen-certs.sh
+# then append this file's settings to redis.conf and restart Redis.
+# The existing password auth (requirepass from $REDIS_PASSWORD) stays
+# in place - TLS adds encryption, it does not replace authentication.
+#
+# --- TLS listener -------------------------------------------------------------
+# Serve TLS on 6379 and disable the plaintext port entirely.
+port 0
+tls-port 6379
+tls-cert-file /etc/redis/certs/server.crt
+tls-key-file /etc/redis/certs/server.key
+tls-ca-cert-file /etc/redis/certs/ca.crt
+# TLS 1.3 only. (Redis 7+ supports tls-protocols; on Redis 6 use
+# tls-protocols "TLSv1.2 TLSv1.3" and note the weaker floor.)
+tls-protocols "TLSv1.3"
+tls-ciphersuites TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256
+# Mutual TLS: clients must present a certificate signed by our lab CA.
+tls-auth-clients yes
+# Prefer the server's cipher order.
+tls-prefer-server-ciphers yes
+# Session caching off for this single-node lab (no benefit, less state).
+tls-session-caching no
+# DH parameters are not needed for TLS 1.3-only (no DHE key exchange).
+#
+# --- Replication (when a replica is added) ------------------------------------
+# Replica connections must also be TLS:
+# tls-replication yes
+#
+# --- Client-side settings (for kafka_consumer.py / monitor.py) ---------------
+# Change redis.Redis(...) on the laptop to:
+#   redis.Redis(host="127.0.0.1", port=6379,
+#               password=os.environ.get("REDIS_PASSWORD"),
+#               ssl=True,
+#               ssl_ca_certs=".../ca.crt",
+#               ssl_certfile=".../client.crt",
+#               ssl_keyfile=".../client.key",
+#               ssl_check_hostname=True,
+#               decode_responses=True)
+# Note: redis-py accepts ssl=True with ssl_ca_certs / ssl_certfile /
+# ssl_keyfile. The password stays mandatory - TLS alone does not
+# authenticate the client.

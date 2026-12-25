@@ -1,0 +1,39 @@
+# terraform.tfvars.example — Phase 5, CYC386 SSD Lab Final
+#
+# Copy to terraform.tfvars and edit for the laptop. ALL VALUES HERE ARE
+# DUMMY / LAB-LOCAL. There are no real credentials in this file and none
+# may be added: secret values live in Vault only.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# terraform.tfvars is git-ignored (see .gitignore in the repo root).
+
+# Local Minikube only. Do not point this at any cloud cluster.
+kube_context = "minikube"
+kubeconfig_path = "~/.kube/config"
+
+namespace = "campus-events"
+app_name  = "campus-events"
+
+# Images are pinned to the A4 lab versions. Never use :latest.
+kafka_image  = "apache/kafka:3.8.0"
+pulsar_image = "apachepulsar/pulsar:3.3.2"
+redis_image  = "redis:7.4"
+
+# Single node each, as in the A4 lab (no replication — A4 security-notes §3).
+kafka_replicas  = 1
+pulsar_replicas = 1
+redis_replicas  = 1
+
+kafka_storage_size  = "5Gi"
+pulsar_storage_size = "5Gi"
+redis_storage_size  = "2Gi"
+
+kafka_topics = ["campus-events", "campus-alerts"]
+
+# Local Vault only. Terraform never authenticates to Vault.
+vault_addr                  = "http://127.0.0.1:8200"
+vault_injected_secret_name  = "campus-secrets"
+
+storage_class_name      = "standard"
+enable_network_policies = true

@@ -1,0 +1,76 @@
+# Campus Event Monitoring System - local lab deployment (CYC386 Assignment 4)
+#
+# All services run on an internal Docker network. Only the ports the student
+# needs for testing are published, and only on 127.0.0.1 - nothing here is
+# reachable from outside this machine.
+#
+# Passwords come from the .env file next to this compose file. Copy
+# .env.example to .env and set real values first. The .env file is NOT
+# part of the submission (see .gitignore).
+#
+# NOTE: this lab was actually run with local binaries (Docker was not
+# available on the lab machine). The compose file is equivalent and is the
+# recommended way to reproduce the setup. See README.md.
+
+services:
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: campus-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx1G -Xms512M"
+      KAFKA_OPTS: "-Djava.net.preferIPv4Stack=true"
+    ports:
+      - "127.0.0.1:9092:9092"
+    networks:
+      - campus-net
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  pulsar:
+    image: apachepulsar/pulsar:3.3.2
+    container_name: campus-pulsar
+    command: bin/pulsar standalone
+    environment:
+      PULSAR_MEM: "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=256m"
+      PULSAR_EXTRA_OPTS: "-Djava.net.preferIPv4Stack=true"
+    ports:
+      - "127.0.0.1:6650:6650"
+      - "127.0.0.1:8080:8080"
+    networks:
+      - campus-net
+    volumes:
+      - pulsar-data:/pulsar/data
+
+  redis:
+    image: redis:7.4
+    container_name: campus-redis
+    # Password is passed from .env at run time; it never appears in this file.
+    command: redis-server --bind 0.0.0.0 --port 6379 --protected-mode yes
+            --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+            --appendonly yes
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - campus-net
+    volumes:
+      - redis-data:/data
+
+networks:
+  campus-net:
+    internal: true   # no route to the outside world; only 127.0.0.1 port maps above
+
+volumes:
+  kafka-data:
+  pulsar-data:
+  redis-data:

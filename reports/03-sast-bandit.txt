@@ -1,0 +1,161 @@
+Run started:2026-12-23 16:25:07.562546+00:00
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: src/binary-exploit/app.py:31:0
+30	import re
+31	import subprocess
+32	from urllib.parse import parse_qs
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/binary-exploit/app.py:80:12
+79	    try:
+80	        p = subprocess.run(cmd, capture_output=True, timeout=5)
+81	    except subprocess.TimeoutExpired:
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'lab-only-dummy-secret-change-me-in-production'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/auth.py:55:16
+54	# Dummy secret used only when JWT_SECRET is not set. Lab-only.
+55	_DUMMY_SECRET = "lab-only-dummy-secret-change-me-in-production"
+56	JWT_SECRET = os.environ.get("JWT_SECRET", _DUMMY_SECRET)
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'admin-lab-only'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/auth.py:63:16
+62	USERS = {
+63	    "admin":   {"password": "admin-lab-only",   "role": "admin"},
+64	    "analyst": {"password": "analyst-lab-only", "role": "analyst"},
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'analyst-lab-only'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/auth.py:64:16
+63	    "admin":   {"password": "admin-lab-only",   "role": "admin"},
+64	    "analyst": {"password": "analyst-lab-only", "role": "analyst"},
+65	    "viewer":  {"password": "viewer-lab-only",  "role": "viewer"},
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'viewer-lab-only'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/auth.py:65:16
+64	    "analyst": {"password": "analyst-lab-only", "role": "analyst"},
+65	    "viewer":  {"password": "viewer-lab-only",  "role": "viewer"},
+66	}
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'Bearer'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/auth.py:178:8
+177	        "access_token": token,
+178	        "token_type": "Bearer",
+179	        "expires_in": TOKEN_TTL_SECONDS,
+180	        "role": user["role"],
+181	    })
+182	
+183	
+184	# ---------------------------------------------------------------------------
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/binary-exploit/exploit.py:60:12
+59	BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "vuln")
+60	FLAG_FILE = "/tmp/pwned.txt"
+61	OFFSET = 72  # 64-byte buffer + 8-byte saved RBP, verified with GDB + cyclic
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'admin-lab-only'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/test_auth.py:60:45
+59	        r = self.client.post("/login", json={"username": "admin",
+60	                                             "password": "admin-lab-only"})
+61	        self.assertEqual(r.status_code, 200)
+62	        data = r.get_json()
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'wrong'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/test_auth.py:79:45
+78	        r = self.client.post("/login", json={"username": "admin",
+79	                                             "password": "wrong"})
+80	        self.assertEqual(r.status_code, 401)
+81	
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'x'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/test_auth.py:84:45
+83	        r = self.client.post("/login", json={"username": "nobody",
+84	                                             "password": "x"})
+85	        self.assertEqual(r.status_code, 401)
+86	
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'wrong'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/test_auth.py:98:45
+97	            self.client.post("/login", json={"username": "admin",
+98	                                             "password": "wrong"})
+99	        r = self.client.post("/login", json={"username": "admin",
+100	                                             "password": "wrong"})
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'wrong'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: src/binary-exploit/test_auth.py:100:45
+99	        r = self.client.post("/login", json={"username": "admin",
+100	                                             "password": "wrong"})
+101	        self.assertEqual(r.status_code, 429)
+102	
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 797
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 12
+		Medium: 1
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 11
+		High: 2
+Files skipped (0):

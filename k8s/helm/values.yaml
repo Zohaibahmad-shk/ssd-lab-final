@@ -1,0 +1,88 @@
+# values.yaml - hardened defaults (CYC386 SSD Lab Final, Phase 4)
+#
+# Every security default here matches the plain manifests in k8s/*.yaml.
+# Override at install time only with --set / a values file; do not relax
+# the security values for the demo.
+#
+# *** PLACEHOLDER SECRETS: redisPassword below is a dummy value. ***
+# Set a real one at install time:
+#   helm install campus . --set redis.password="$(grep '^REDIS_PASSWORD=' ../../docker/.env | cut -d= -f2-)"
+# (Phase 5 replaces static Secrets with Vault dynamic secrets.)
+
+namespace: ssd-lab
+
+# --- global hardening (applied to every pod) ---
+security:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  dropCapabilities:
+    - ALL
+  seccompProfile: RuntimeDefault
+  automountServiceAccountToken: false
+
+# --- images (pinned, never :latest) ---
+images:
+  greetService: campus-greet-service:1.0
+  eventStreaming: campus-event-streaming:1.0
+  kafka: apache/kafka:3.8.0
+  pulsar: apachepulsar/pulsar:3.3.2
+  redis: redis:7.4
+
+# --- replicas ---
+replicas:
+  greetService: 2
+  kafkaConsumer: 1
+  pulsarConsumer: 1
+  kafka: 1
+  pulsar: 1
+  redis: 1
+
+# --- resources ---
+resources:
+  small:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  broker:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+# --- storage (PVC sizes) ---
+storage:
+  kafka: 5Gi
+  pulsar: 5Gi
+  redis: 2Gi
+
+# --- endpoints (in-cluster DNS) ---
+endpoints:
+  kafkaBootstrap: kafka.ssd-lab.svc.cluster.local:9092
+  pulsarServiceUrl: pulsar://pulsar.ssd-lab.svc.cluster.local:6650
+  redisHost: redis.ssd-lab.svc.cluster.local
+  redisPort: 6379
+  kafkaTopic: campus-events
+  pulsarTopic: persistent://public/default/campus-events
+
+# --- secrets (PLACEHOLDER - replace at install time, see header) ---
+redis:
+  password: CHANGE-ME-redis-password
+kafka:
+  scramPassword: CHANGE-ME-kafka-scram-password
+
+# --- features ---
+networkPolicy:
+  enabled: true
+podSecurityStandards:
+  enforce: restricted
+podDisruptionBudget:
+  greetServiceMinAvailable: 1

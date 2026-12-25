@@ -1,0 +1,7 @@
+# Bandit configuration for the CYC386 SSD Lab Final (Phase 6).
+# The CI gate runs: bandit -r src/ -c ci/bandit.yaml --severity-level high
+# Any HIGH finding fails the build. This file only tunes the scan; it does
+# not weaken the gate (no skips of HIGH-severity tests are listed here).
+skips: []
+exclude_dirs:
+  - tests

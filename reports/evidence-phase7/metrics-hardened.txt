@@ -1,0 +1,32 @@
+# HELP greet_requests_total Total /greet requests received
+# TYPE greet_requests_total counter
+greet_requests_total 1
+# HELP greet_exploit_attempts_total Requests blocked by the web-layer checks (exploit-like input)
+# TYPE greet_exploit_attempts_total counter
+greet_exploit_attempts_total 1
+# HELP helper_failures_total Helper binary timeouts and non-zero exits
+# TYPE helper_failures_total counter
+helper_failures_total 0
+# HELP greet_blocked_total Requests blocked by the web-layer checks
+# TYPE greet_blocked_total counter
+greet_blocked_total{reason="bad_chars"} 0
+greet_blocked_total{reason="too_long"} 1
+# HELP flask_http_request_total Total HTTP requests
+# TYPE flask_http_request_total counter
+flask_http_request_total{method="GET",status="400"} 1
+# HELP flask_http_request_duration_seconds HTTP request latency
+# TYPE flask_http_request_duration_seconds histogram
+flask_http_request_duration_seconds_bucket{le="0.005"} 1
+flask_http_request_duration_seconds_bucket{le="0.01"} 1
+flask_http_request_duration_seconds_bucket{le="0.025"} 1
+flask_http_request_duration_seconds_bucket{le="0.05"} 1
+flask_http_request_duration_seconds_bucket{le="0.1"} 1
+flask_http_request_duration_seconds_bucket{le="0.25"} 1
+flask_http_request_duration_seconds_bucket{le="0.5"} 1
+flask_http_request_duration_seconds_bucket{le="1.0"} 1
+flask_http_request_duration_seconds_bucket{le="2.5"} 1
+flask_http_request_duration_seconds_bucket{le="5.0"} 1
+flask_http_request_duration_seconds_bucket{le="10.0"} 1
+flask_http_request_duration_seconds_bucket{le="+Inf"} 1
+flask_http_request_duration_seconds_sum 0.00023251799984791433
+flask_http_request_duration_seconds_count 1

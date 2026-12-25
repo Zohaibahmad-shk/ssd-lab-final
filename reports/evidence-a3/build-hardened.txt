@@ -1,0 +1,7 @@
+Built ./vuln_fixed
+--- vuln_fixed (readelf fallback) ---
+NX:        enabled
+Canary:    enabled
+PIE:       enabled (PIE)
+RELRO:     present
+BIND_NOW:  full

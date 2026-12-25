@@ -1,0 +1,140 @@
+# OPA Gatekeeper - ConstraintTemplates (Phase 4)
+#
+# ALTERNATIVE ENGINE to Kyverno (k8s/policies/kyverno/). The project
+# needs only ONE policy engine live at a time - install Kyverno OR
+# Gatekeeper, not both, or the same pod will be checked twice. These
+# templates enforce the same five rules as the Kyverno ClusterPolicies,
+# written in Rego.
+#
+# Install (on the student's laptop, after the cluster is up):
+#   kubectl apply -f https://raw.githubusercontent.com/open-policy-agent/gatekeeper/master/deploy/gatekeeper.yaml
+#   kubectl apply -f k8s/policies/gatekeeper/constrainttemplates.yaml
+#   kubectl apply -f k8s/policies/gatekeeper/constraints.yaml
+#
+# NOTE: NOT installed or tested on this machine (no cluster here).
+# Static YAML validation only - see reports/04-validation-log.txt.
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequirenonroot
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequireNonRoot
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequirenonroot
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.runAsNonRoot == true
+          msg := sprintf("container %v must set runAsNonRoot: true", [container.name])
+        }
+        violation[{"msg": msg}] {
+          not input.review.object.spec.securityContext.runAsNonRoot == true
+          msg := "pod must set spec.securityContext.runAsNonRoot: true"
+        }
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequirereadonlyrootfs
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequireReadOnlyRootFS
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequirereadonlyrootfs
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.readOnlyRootFilesystem == true
+          msg := sprintf("container %v must set readOnlyRootFilesystem: true", [container.name])
+        }
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sdropallcapabilities
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sDropAllCapabilities
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sdropallcapabilities
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.allowPrivilegeEscalation == false
+          msg := sprintf("container %v must set allowPrivilegeEscalation: false", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          caps := container.securityContext.capabilities.drop
+          not caps[_] == "ALL"
+          msg := sprintf("container %v must drop ALL capabilities", [container.name])
+        }
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sblocklatestimages
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sBlockLatestImages
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sblocklatestimages
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          endswith(container.image, ":latest")
+          msg := sprintf("container %v uses the :latest tag, which is not allowed", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not contains(container.image, ":")
+          msg := sprintf("container %v uses an untagged image, which is not allowed", [container.name])
+        }
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequireresourcelimits
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequireResourceLimits
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequireresourcelimits
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.resources.limits.cpu
+          msg := sprintf("container %v must set a CPU limit", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.resources.limits.memory
+          msg := sprintf("container %v must set a memory limit", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.resources.requests.cpu
+          msg := sprintf("container %v must set a CPU request", [container.name])
+        }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.resources.requests.memory
+          msg := sprintf("container %v must set a memory request", [container.name])
+        }

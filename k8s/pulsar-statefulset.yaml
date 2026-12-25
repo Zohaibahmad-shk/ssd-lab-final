@@ -1,0 +1,131 @@
+# Pulsar - StatefulSet + Services (Phase 4)
+#
+# Standalone mode (broker + BookKeeper + ZooKeeper in one process),
+# 1 replica - lab topology, same as docker/docker-compose.yml
+# (apachepulsar/pulsar:3.3.2, `bin/pulsar standalone`).
+# Image pinned, never :latest.
+#
+# Hardening: runAsNonRoot (uid 10001), fsGroup 10001, seccomp
+# RuntimeDefault, readOnlyRootFilesystem with emptyDir /tmp and
+# /pulsar/logs, allowPrivilegeEscalation false, drop ALL caps,
+# resource limits, readiness probe on the admin HTTP port 8080,
+# no service-account token.
+#
+# NOTE: NOT deployed on this machine (no Kubernetes here). The non-root
+# standalone run is a design decision - verify on the student's laptop
+# that standalone starts as uid 10001 (fsGroup on the PVC) before the
+# demo. See reports/04-cis-compliance-report.md (status NOT VERIFIED).
+# Apply: kubectl apply -f pulsar-statefulset.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulsar
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: pulsar
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: pulsar
+  ports:
+    - name: pulsar
+      port: 6650
+      targetPort: 6650
+      protocol: TCP
+    - name: admin
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pulsar
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/component: pulsar
+spec:
+  serviceName: pulsar
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: pulsar
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: pulsar
+    spec:
+      serviceAccountName: pulsar
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pulsar
+          image: apachepulsar/pulsar:3.3.2
+          imagePullPolicy: IfNotPresent
+          command: ["bin/pulsar", "standalone"]
+          envFrom:
+            - configMapRef:
+                name: pulsar-config
+          ports:
+            - name: pulsar
+              containerPort: 6650
+              protocol: TCP
+            - name: admin
+              containerPort: 8080
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: pulsar-data
+              mountPath: /pulsar/data
+            - name: pulsar-logs
+              mountPath: /pulsar/logs
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /admin/v2/brokers/health
+              port: admin
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+      volumes:
+        - name: pulsar-logs
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: pulsar-data
+        labels:
+          app.kubernetes.io/component: pulsar
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

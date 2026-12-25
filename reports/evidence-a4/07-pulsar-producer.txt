@@ -1,0 +1,11 @@
+sent EVT-101 source=room-CS-101    type=classroom_occupancy  status=vacant               msg-id=(3,0,-1,-1)
+sent EVT-102 source=lab-NET-01     type=lab_equipment        status=online               msg-id=(3,1,-1,-1)
+sent EVT-103 source=maint-REQ-441  type=maintenance_request  status=resolved             msg-id=(3,2,-1,-1)
+sent EVT-104 source=room-EE-201    type=classroom_occupancy  status=vacant               msg-id=(3,3,-1,-1)
+sent EVT-105 source=lab-DB-02      type=lab_equipment        status=online               msg-id=(3,4,-1,-1)
+sent EVT-106 source=room-CS-103    type=classroom_occupancy  status=vacant               msg-id=(3,5,-1,-1)
+sent EVT-107 source=maint-REQ-442  type=maintenance_request  status=resolved             msg-id=(3,6,-1,-1)
+sent EVT-108 source=lab-AI-03      type=lab_equipment        status=maintenance_required msg-id=(3,7,-1,-1)
+sent EVT-109 source=room-ME-105    type=classroom_occupancy  status=occupied             msg-id=(3,8,-1,-1)
+sent EVT-110 source=room-CS-102    type=classroom_occupancy  status=occupied             msg-id=(3,9,-1,-1)
+done: 10 event(s) published to topic persistent://public/default/campus-events

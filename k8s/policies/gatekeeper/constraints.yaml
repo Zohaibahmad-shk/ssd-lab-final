@@ -1,0 +1,65 @@
+# OPA Gatekeeper - Constraints (Phase 4)
+#
+# Applies the templates in constrainttemplates.yaml to every Pod in
+# namespace ssd-lab. Enforcement is "deny" (admission is rejected).
+# Install AFTER the templates. Use EITHER Kyverno OR Gatekeeper, not both.
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequireNonRoot
+metadata:
+  name: require-non-root
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["ssd-lab"]
+  enforcementAction: deny
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequireReadOnlyRootFS
+metadata:
+  name: require-readonly-rootfs
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["ssd-lab"]
+  enforcementAction: deny
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sDropAllCapabilities
+metadata:
+  name: drop-all-capabilities
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["ssd-lab"]
+  enforcementAction: deny
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sBlockLatestImages
+metadata:
+  name: block-latest-images
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["ssd-lab"]
+  enforcementAction: deny
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequireResourceLimits
+metadata:
+  name: require-resource-limits
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["ssd-lab"]
+  enforcementAction: deny

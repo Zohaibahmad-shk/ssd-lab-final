@@ -1,0 +1,57 @@
+=== consumer restart test (clean run) ===
+Topic holds 12 events (offsets p0=2 p1=4 p2=6). Group campus-monitor was reset, Redis campus keys cleared.
+--- run 1: consumer --max 12 --delay 1 ---
+--- killing consumer after 5s (mid-run) ---
+--- what run 1 consumed before the kill ---
+consumer started: group=campus-monitor topic=campus-events (Ctrl-C to stop)
+stored  EVT-001 source=room-CS-101    status=occupied             partition=2 offset=0
+stored  EVT-003 source=lab-NET-01     status=online               partition=2 offset=1
+stored  EVT-004 source=lab-NET-01     status=maintenance_required partition=2 offset=2
+stored  EVT-008 source=room-CS-103    status=occupied             partition=2 offset=3
+stored  EVT-009 source=maint-REQ-442  status=in_progress          partition=2 offset=4
+--- Redis after the kill (partial) ---
+Campus Event Monitoring - latest status per source
+source         event_type           status               event_id / time
+------------------------------------------------------------------------------------
+lab-NET-01     lab_equipment        maintenance_required EVT-004 2026-12-18T20:12:49  (heartbeat TTL 296s)
+maint-REQ-442  maintenance_request  in_progress          EVT-009 2026-12-18T20:12:49  (heartbeat TTL 298s)
+room-CS-101    classroom_occupancy  occupied             EVT-001 2026-12-18T20:12:49  (heartbeat TTL 294s)
+room-CS-103    classroom_occupancy  occupied             EVT-008 2026-12-18T20:12:49  (heartbeat TTL 297s)
+------------------------------------------------------------------------------------
+sources tracked: 4 | distinct events processed: 5
+Note: Redis holds only the LATEST status. Full history lives in the
+Kafka/Pulsar topics, which keep every event until retention expires.
+--- run 2: restart consumer --max 7 (the 7 remaining events) ---
+consumer started: group=campus-monitor topic=campus-events (Ctrl-C to stop)
+stored  EVT-011 source=room-ME-105    status=vacant               partition=2 offset=5
+stored  EVT-007 source=lab-DB-02      status=offline              partition=0 offset=0
+stored  EVT-010 source=lab-AI-03      status=online               partition=0 offset=1
+stored  EVT-002 source=room-CS-102    status=vacant               partition=1 offset=0
+stored  EVT-005 source=maint-REQ-441  status=open                 partition=1 offset=1
+stored  EVT-006 source=room-EE-201    status=occupied             partition=1 offset=2
+stored  EVT-012 source=maint-REQ-441  status=resolved             partition=1 offset=3
+summary: received=7 stored=7 duplicates skipped=0 invalid=0
+--- Redis after restart (all 12 events) ---
+Campus Event Monitoring - latest status per source
+source         event_type           status               event_id / time
+------------------------------------------------------------------------------------
+lab-AI-03      lab_equipment        online               EVT-010 2026-12-18T20:12:49  (heartbeat TTL 300s)
+lab-DB-02      lab_equipment        offline              EVT-007 2026-12-18T20:12:49  (heartbeat TTL 300s)
+lab-NET-01     lab_equipment        maintenance_required EVT-004 2026-12-18T20:12:49  (heartbeat TTL 253s)
+maint-REQ-441  maintenance_request  resolved             EVT-012 2026-12-18T20:12:49  (heartbeat TTL 300s)
+maint-REQ-442  maintenance_request  in_progress          EVT-009 2026-12-18T20:12:49  (heartbeat TTL 255s)
+room-CS-101    classroom_occupancy  occupied             EVT-001 2026-12-18T20:12:49  (heartbeat TTL 251s)
+room-CS-102    classroom_occupancy  vacant               EVT-002 2026-12-18T20:12:49  (heartbeat TTL 300s)
+room-CS-103    classroom_occupancy  occupied             EVT-008 2026-12-18T20:12:49  (heartbeat TTL 254s)
+room-EE-201    classroom_occupancy  occupied             EVT-006 2026-12-18T20:12:49  (heartbeat TTL 300s)
+room-ME-105    classroom_occupancy  vacant               EVT-011 2026-12-18T20:12:49  (heartbeat TTL 300s)
+------------------------------------------------------------------------------------
+sources tracked: 10 | distinct events processed: 12
+Note: Redis holds only the LATEST status. Full history lives in the
+Kafka/Pulsar topics, which keep every event until retention expires.
+--- group offsets after restart (lag must be 0) ---
+
+GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+campus-monitor  campus-events   0          2               2               0               -               -               -
+campus-monitor  campus-events   2          6               6               0               -               -               -
+campus-monitor  campus-events   1          4               4               0               -               -               -

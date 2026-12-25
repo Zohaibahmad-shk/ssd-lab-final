@@ -1,0 +1,20 @@
+Pulsar starting (pid 12501). Waiting for port 6650...
+Pulsar is up.
+LISTEN 0      0          127.0.0.1:6650       0.0.0.0:*    users:(("java",pid=12501,fd=415))     
+2026-12-18T20:21:58,423+0000 [main] INFO  org.apache.pulsar.broker.service.BrokerService - Started Pulsar Broker service on /127.0.0.1:6650, TLS: (none), listener: (none)
+2026-12-18T20:21:58,439+0000 [main] INFO  org.apache.pulsar.broker.service.BrokerService - Scheduling a thread to check backlog quota after [60] seconds in background
+2026-12-18T20:21:58,440+0000 [main] INFO  org.apache.pulsar.broker.service.BrokerService - Update broker publish rate limiting PublishRate(publishThrottlingRateInMsg=0, publishThrottlingRateInByte=0)
+2026-12-18T20:21:58,441+0000 [main] INFO  org.apache.pulsar.broker.service.persistent.DispatchRateLimiter - configured broker message-dispatch rate DispatchRateImpl(dispatchThrottlingRateInMsg=0, dispatchThrottlingRateInByte=0, relativeToPublishRate=false, ratePeriodInSecond=1)
+2026-12-18T20:21:58,441+0000 [main] INFO  org.apache.pulsar.broker.service.persistent.DispatchRateLimiter - setting message-dispatch-rate DispatchRateImpl(dispatchThrottlingRateInMsg=0, dispatchThrottlingRateInByte=0, relativeToPublishRate=false, ratePeriodInSecond=1)
+2026-12-18T20:21:58,491+0000 [main] INFO  org.eclipse.jetty.util.log - Logging initialized @6679ms to org.eclipse.jetty.util.log.Slf4jLog
+2026-12-18T20:21:58,838+0000 [main] INFO  org.apache.pulsar.broker.authentication.AuthenticationService - Authentication is disabled
+2026-12-18T20:21:58,838+0000 [main] INFO  org.apache.pulsar.websocket.WebSocketService - Pulsar WebSocket Service started
+2026-12-18T20:21:58,902+0000 [main] INFO  org.eclipse.jetty.server.Server - jetty-9.4.54.v20240208; built: 2024-02-08T19:42:39.027Z; git: cef3fbd6d736a21e7d541a5db490381d95a2047d; jvm 17.0.21.1+2
+2026-12-18T20:21:58,930+0000 [main] INFO  org.eclipse.jetty.server.session - DefaultSessionIdManager workerName=node0
+2026-12-18T20:21:58,931+0000 [main] INFO  org.eclipse.jetty.server.session - No SessionScavenger set, using defaults
+2026-12-18T20:21:58,932+0000 [main] INFO  org.eclipse.jetty.server.session - node0 Scavenging every 600000ms
+Dec 18, 2026 8:21:59 PM org.glassfish.jersey.server.wadl.WadlFeature configure
+WARNING: JAXBContext implementation could not be found. WADL feature is disabled.
+2026-12-18T20:21:59,516+0000 [main] INFO  org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@6f6cc7da{/,null,AVAILABLE}
+=== topic created with pulsar-admin (namespace public/default already existed) ===
+persistent://public/default/campus-events created; msgInCounter=0 msgOutCounter=0 subscriptions={}

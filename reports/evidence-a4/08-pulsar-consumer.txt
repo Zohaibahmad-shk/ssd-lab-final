@@ -1,0 +1,35 @@
+consumer started: subscription=campus-monitor-shared (Shared) topic=persistent://public/default/campus-events
+stored  EVT-101 source=room-CS-101    status=vacant              
+stored  EVT-102 source=lab-NET-01     status=online              
+stored  EVT-103 source=maint-REQ-441  status=resolved            
+stored  EVT-104 source=room-EE-201    status=vacant              
+stored  EVT-105 source=lab-DB-02      status=online              
+stored  EVT-106 source=room-CS-103    status=vacant              
+stored  EVT-107 source=maint-REQ-442  status=resolved            
+stored  EVT-108 source=lab-AI-03      status=maintenance_required
+stored  EVT-109 source=room-ME-105    status=occupied            
+stored  EVT-110 source=room-CS-102    status=occupied            
+summary: stored=10 duplicates skipped=0 invalid=0
+Campus Event Monitoring - latest status per source
+source         event_type           status               event_id / time
+------------------------------------------------------------------------------------
+lab-AI-03      lab_equipment        maintenance_required EVT-108 2026-12-18T20:22:56  (heartbeat TTL 300s)
+lab-DB-02      lab_equipment        online               EVT-105 2026-12-18T20:22:56  (heartbeat TTL 300s)
+lab-NET-01     lab_equipment        online               EVT-102 2026-12-18T20:22:56  (heartbeat TTL 300s)
+maint-REQ-441  maintenance_request  resolved             EVT-103 2026-12-18T20:22:56  (heartbeat TTL 300s)
+maint-REQ-442  maintenance_request  resolved             EVT-107 2026-12-18T20:22:56  (heartbeat TTL 300s)
+room-CS-101    classroom_occupancy  vacant               EVT-101 2026-12-18T20:22:56  (heartbeat TTL 300s)
+room-CS-102    classroom_occupancy  occupied             EVT-110 2026-12-18T20:22:56  (heartbeat TTL 300s)
+room-CS-103    classroom_occupancy  vacant               EVT-106 2026-12-18T20:22:56  (heartbeat TTL 300s)
+room-EE-201    classroom_occupancy  vacant               EVT-104 2026-12-18T20:22:56  (heartbeat TTL 300s)
+room-ME-105    classroom_occupancy  occupied             EVT-109 2026-12-18T20:22:56  (heartbeat TTL 300s)
+------------------------------------------------------------------------------------
+sources tracked: 10 | distinct events processed: 22
+Note: Redis holds only the LATEST status. Full history lives in the
+Kafka/Pulsar topics, which keep every event until retention expires.
+  "msgInCounter" : 10,
+  "msgOutCounter" : 10,
+    "campus-monitor-shared" : {
+      "msgOutCounter" : 10,
+      "msgBacklog" : 0,
+      "msgBacklogNoDelayed" : 0,

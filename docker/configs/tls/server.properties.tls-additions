@@ -1,0 +1,79 @@
+# Kafka server.properties — TLS 1.3 + SASL/SCRAM additions (Phase 3)
+#
+# DESIGN-ONLY. These lines are to be appended to (or replace the listener
+# section of) docker/configs/server.properties on the LAPTOP deployment.
+# No Kafka broker runs in this environment, so these settings have NOT
+# been applied to or tested against a live broker.
+#
+# How to use (laptop): generate certificates with
+#   docker/configs/tls/gen-certs.sh
+# then append this file's settings to server.properties and create the
+# SCRAM users with kafka-configs.sh (commands at the bottom of this file).
+# The existing PLAINTEXT listener is replaced, not kept alongside -
+# keeping a plaintext listener would defeat the point.
+#
+# --- Listeners: SASL_SSL only, TLS 1.3 ------------------------------------
+# (replaces: listeners=PLAINTEXT://127.0.0.1:9092,CONTROLLER://127.0.0.1:29093)
+listeners=SASL_SSL://127.0.0.1:9092,CONTROLLER://127.0.0.1:29093
+advertised.listeners=SASL_SSL://127.0.0.1:9092
+listener.security.protocol.map=CONTROLLER:PLAINTEXT,SASL_SSL:SASL_SSL
+
+# --- SASL mechanism: SCRAM-SHA-256 -----------------------------------------
+# Users are stored in KRaft (no ZooKeeper). Create them with the
+# kafka-configs.sh commands at the bottom of this file.
+sasl.mechanism.interbroker.protocol=SCRAM-SHA-256
+sasl.enabled.mechanisms=SCRAM-SHA-256
+
+# --- TLS 1.3 (server side) --------------------------------------------------
+ssl.keystore.location=/etc/kafka/secrets/kafka.server.keystore.jks
+ssl.keystore.password=${KAFKA_KEYSTORE_PASSWORD}
+ssl.key.password=${KAFKA_KEY_PASSWORD}
+ssl.truststore.location=/etc/kafka/secrets/kafka.server.truststore.jks
+ssl.truststore.password=${KAFKA_TRUSTSTORE_PASSWORD}
+# TLS 1.3 only: TLS 1.2 and below are disabled for this deployment.
+ssl.enabled.protocols=TLSv1.3
+ssl.protocol=TLSv1.3
+# Strong cipher suites for TLS 1.3 (OpenSSL/JDK names):
+ssl.cipher.suites=TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_CHACHA20_POLY1305_SHA256
+# Mutual TLS: clients must present a certificate signed by our lab CA,
+# in addition to SCRAM authentication. (Set to "requested" during a
+# migration window if some clients have no certificate yet.)
+ssl.client.auth=required
+# Endpoint identification (hostname verification) on the client side is
+# enabled in the client configs, not here; the server cert carries SANs
+# for localhost / kafka / 127.0.0.1 (see gen-certs.sh).
+
+# --- Authorisation (ACLs) ---------------------------------------------------
+# Deny-by-default: every principal needs an explicit ALLOW.
+authorizer.class.name=org.apache.kafka.security.authorizer.AclAuthorizer
+allow.everyone.if.no.acl.found=false
+super.users=User:admin
+
+# --- Client-side settings (for kafka_producer.py / kafka_consumer.py) ------
+# Add to the KafkaProducer / KafkaConsumer constructor on the laptop:
+#   security_protocol="SASL_SSL",
+#   ssl_context=...,            # or ssl_cafile=".../ca.crt",
+#                                # ssl_certfile=".../client.crt",
+#                                # ssl_keyfile=".../client.key"
+#   sasl_mechanism="SCRAM-SHA-256",
+#   sasl_plain_username="campus-producer",   # per-client user, see below
+#   sasl_plain_password=os.environ["KAFKA_PASSWORD"],
+#   ssl_check_hostname=True,
+#
+# --- Create the SCRAM users (run once, on the laptop, broker up) -----------
+# kafka-configs.sh --bootstrap-server 127.0.0.1:9092 \
+#   --command-config admin-client.properties \
+#   --alter --add-config 'SCRAM-SHA-256=[password=<secret>]' \
+#   --entity-type users --entity-name campus-producer
+# (repeat for campus-consumer; the admin user is created the same way.)
+# Passwords come from the secret manager / Vault - never from this file.
+#
+# --- ACLs (run once, on the laptop) -----------------------------------------
+# kafka-acls.sh --bootstrap-server 127.0.0.1:9092 \
+#   --command-config admin-client.properties \
+#   --add --allow-principal User:campus-producer --producer \
+#   --topic campus-events
+# kafka-acls.sh --bootstrap-server 127.0.0.1:9092 \
+#   --command-config admin-client.properties \
+#   --add --allow-principal User:campus-consumer --consumer \
+#   --topic campus-events --group campus-monitor

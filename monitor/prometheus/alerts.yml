@@ -1,0 +1,151 @@
+# Prometheus alert rules — Campus Event Monitoring System (Phase 6)
+#
+# Metric names match prometheus.yml scrape jobs and the Grafana
+# dashboards exactly. Alerts route to Alertmanager on the laptop
+# (localhost:9093); no Alertmanager config ships here because no
+# notification channel (email/Slack) is configured for the lab.
+
+groups:
+  - name: greet-service
+    rules:
+      - alert: FlaskAppDown
+        expr: up{job="flask-greet"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: greet-service
+        annotations:
+          summary: "Greet service (Flask) is down"
+          description: "The flask-greet /metrics target on 127.0.0.1:5000 has been down for more than 1 minute."
+
+      - alert: FlaskHighErrorRate
+        expr: |
+          sum(rate(flask_http_request_total{status=~"5.."}[5m]))
+          /
+          sum(rate(flask_http_request_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: greet-service
+        annotations:
+          summary: "High 5xx error rate on the greet service"
+          description: "More than 5% of Flask requests returned 5xx over the last 5 minutes."
+
+      - alert: FlaskHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(flask_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: greet-service
+        annotations:
+          summary: "High p95 latency on the greet service"
+          description: "p95 request latency is above 1s over the last 5 minutes."
+
+      - alert: GreetHelperFailures
+        expr: increase(greet_helper_failures_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: greet-service
+        annotations:
+          summary: "Helper binary failures on the greet service"
+          description: "The native helper binary exited non-zero or timed out in the last 5 minutes."
+
+  - name: event-streaming
+    rules:
+      - alert: KafkaBrokerDown
+        expr: up{job="kafka"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: kafka
+        annotations:
+          summary: "Kafka broker is down"
+          description: "The Kafka JMX exporter target on 127.0.0.1:9308 has been down for more than 1 minute."
+
+      - alert: KafkaUnderReplicatedPartitions
+        expr: kafka_server_replicamanager_underreplicatedpartitions > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: kafka
+        annotations:
+          summary: "Kafka has under-replicated partitions"
+          description: "{{ $value }} under-replicated partition(s) on the broker."
+
+      - alert: PulsarBrokerDown
+        expr: up{job="pulsar"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: pulsar
+        annotations:
+          summary: "Pulsar broker is down"
+          description: "The Pulsar /metrics target on 127.0.0.1:8080 has been down for more than 1 minute."
+
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis is down"
+          description: "The Redis exporter target on 127.0.0.1:9121 has been down for more than 1 minute."
+
+      - alert: RedisMemoryHigh
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis memory usage above 90%"
+          description: "Redis is using more than 90% of its configured max memory."
+
+  - name: security
+    rules:
+      - alert: ExploitAttemptSpike
+        expr: increase(greet_exploit_attempts_total[5m]) > 10
+        for: 1m
+        labels:
+          severity: critical
+          service: greet-service
+        annotations:
+          summary: "Exploit-attempt spike on /greet"
+          description: "More than 10 exploit attempts (over-long input or bad characters blocked by WEB_CHECKS) in 5 minutes. See the security-events Grafana dashboard and the Falco/QRadar rules."
+
+      - alert: BlockedRequestsSpike
+        expr: increase(greet_blocked_total[5m]) > 20
+        for: 5m
+        labels:
+          severity: warning
+          service: greet-service
+        annotations:
+          summary: "Spike in requests blocked by the web-layer controls"
+          description: "More than 20 requests blocked (too_long or bad_chars) in 5 minutes."
+
+      - alert: FalcoAlertSpike
+        expr: increase(falco_events_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: critical
+          service: falco
+        annotations:
+          summary: "Falco runtime alert spike"
+          description: "More than 5 Falco alerts in 5 minutes. Check monitor/falco/falco-rules.yaml for the rule that fired and the Loki query in monitor/loki/loki-queries.md."
+
+  - name: host
+    rules:
+      - alert: HostDiskFull
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: host
+        annotations:
+          summary: "Host disk more than 90% full"
+          description: "Less than 10% disk space left on the laptop root filesystem."

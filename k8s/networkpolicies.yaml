@@ -1,0 +1,250 @@
+# NetworkPolicies - Campus Event Monitoring System (Phase 4)
+#
+# Default-deny for ALL traffic in namespace ssd-lab, then explicit
+# allow rules per service (Zero Trust: only the flows the application
+# actually needs). DNS (UDP/TCP 53) is allowed to kube-dns for every
+# pod, because name resolution is required for the Service DNS names.
+#
+# Allowed flows:
+#   greet-service : ingress from anywhere in the namespace on 5000
+#                   (demo access is via kubectl port-forward, not a
+#                   LoadBalancer/NodePort - nothing is exposed
+#                   cluster-wide); egress DNS only.
+#   kafka         : ingress 9092 from event-streaming pods only;
+#                   ingress 29093 from kafka pods only (controller
+#                   quorum); egress DNS only.
+#   pulsar        : ingress 6650/8080 from event-streaming pods only.
+#   redis         : ingress 6379 from event-streaming pods only.
+#   event-streaming (consumers/producers/monitor): egress to kafka
+#                   9092, pulsar 6650, redis 6379 + DNS; no ingress
+#                   (nothing connects TO the workers).
+#
+# NOTE: NetworkPolicies only work with a CNI that enforces them
+# (e.g. Calico, Cilium). minikube's default CNI does NOT enforce them -
+# enable the Cilium CNI on minikube start (see k8s/README.md) or the
+# policies will be silently ignored. NOT VERIFIED here (no cluster).
+# Apply: kubectl apply -f networkpolicies.yaml
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: ssd-lab
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: ssd-lab
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: greet-service
+  namespace: ssd-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: greet-service
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 5000
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka
+  namespace: ssd-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: kafka
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: event-streaming
+      ports:
+        - port: 9092
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: kafka
+      ports:
+        - port: 29093
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pulsar
+  namespace: ssd-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: pulsar
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: event-streaming
+      ports:
+        - port: 6650
+          protocol: TCP
+        - port: 8080
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+  namespace: ssd-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: redis
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: event-streaming
+      ports:
+        - port: 6379
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: event-streaming
+  namespace: ssd-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: event-streaming
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: kafka
+      ports:
+        - port: 9092
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: pulsar
+      ports:
+        - port: 6650
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: redis
+      ports:
+        - port: 6379
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

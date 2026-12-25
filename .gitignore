@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+venv/
+env/
+
+# Secrets / local config (certs are generated on the laptop by docker/configs/tls/gen-certs.sh — never commit them)
+.env
+*.pem
+*.key
+*.crt
+
+# Build / tool outputs
+*.log
+.DS_Store
+
+# Terraform
+iac/**/terraform.tfstate*
+iac/**/.terraform/
+
+# Model artifacts (regenerate with the runbook; keep the repo light)
+*.joblib
+*.pkl

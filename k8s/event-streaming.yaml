@@ -1,0 +1,383 @@
+# event-streaming workloads - Phase 4
+#
+# Consumers run forever (Deployments, 1 replica each); producers and the
+# monitor are one-shot runs (Jobs). Image: docker/event-streaming/
+# Dockerfile (python:3.12-slim, non-root uid 10001, pinned deps).
+#
+# Same hardening as greet-service.yaml on every pod: runAsNonRoot 10001,
+# seccomp RuntimeDefault, readOnlyRootFilesystem, allowPrivilegeEscalation
+# false, drop ALL caps, no service-account token, resource limits.
+#
+# KNOWN LIMITATION (honest, do not hide): the scripts in
+# src/event-streaming/ hard-code 127.0.0.1 for Kafka / Pulsar / Redis
+# (only REDIS_PASSWORD is read from the environment). The env vars below
+# are wired so the manifests are correct the moment the scripts read
+# them, but until that small follow-up lands these workloads will try to
+# connect to localhost inside their own pod and fail. See k8s/README.md
+# for the exact one-line change per script. These manifests are therefore
+# DESIGN-ONLY until that change + a live run on the student's laptop.
+# Apply: kubectl apply -f event-streaming.yaml
+---
+# ---- Kafka consumer (long-running) ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-consumer
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/name: kafka-consumer
+    app.kubernetes.io/component: event-streaming
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kafka-consumer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kafka-consumer
+        app.kubernetes.io/component: event-streaming
+    spec:
+      serviceAccountName: event-streaming
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kafka-consumer
+          image: campus-event-streaming:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "kafka_consumer.py"]
+          envFrom:
+            - configMapRef:
+                name: event-streaming-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+            - name: PULSAR_SERVICE_URL
+              value: "pulsar://pulsar:6650"
+            - name: REDIS_HOST
+              value: "redis"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# ---- Pulsar consumer (long-running) ----
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulsar-consumer
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/name: pulsar-consumer
+    app.kubernetes.io/component: event-streaming
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pulsar-consumer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pulsar-consumer
+        app.kubernetes.io/component: event-streaming
+    spec:
+      serviceAccountName: event-streaming
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pulsar-consumer
+          image: campus-event-streaming:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "pulsar_consumer.py"]
+          envFrom:
+            - configMapRef:
+                name: event-streaming-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+            - name: PULSAR_SERVICE_URL
+              value: "pulsar://pulsar:6650"
+            - name: REDIS_HOST
+              value: "redis"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# ---- Kafka producer (one-shot Job) ----
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-producer
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/name: kafka-producer
+    app.kubernetes.io/component: event-streaming
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kafka-producer
+        app.kubernetes.io/component: event-streaming
+    spec:
+      restartPolicy: Never
+      serviceAccountName: event-streaming
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kafka-producer
+          image: campus-event-streaming:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "kafka_producer.py"]
+          envFrom:
+            - configMapRef:
+                name: event-streaming-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+            - name: PULSAR_SERVICE_URL
+              value: "pulsar://pulsar:6650"
+            - name: REDIS_HOST
+              value: "redis"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# ---- Pulsar producer (one-shot Job) ----
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pulsar-producer
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/name: pulsar-producer
+    app.kubernetes.io/component: event-streaming
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pulsar-producer
+        app.kubernetes.io/component: event-streaming
+    spec:
+      restartPolicy: Never
+      serviceAccountName: event-streaming
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pulsar-producer
+          image: campus-event-streaming:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "pulsar_producer.py"]
+          envFrom:
+            - configMapRef:
+                name: event-streaming-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+            - name: PULSAR_SERVICE_URL
+              value: "pulsar://pulsar:6650"
+            - name: REDIS_HOST
+              value: "redis"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# ---- Monitor view (one-shot Job) ----
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: monitor
+  namespace: ssd-lab
+  labels:
+    app.kubernetes.io/name: monitor
+    app.kubernetes.io/component: event-streaming
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: monitor
+        app.kubernetes.io/component: event-streaming
+    spec:
+      restartPolicy: Never
+      serviceAccountName: event-streaming
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: monitor
+          image: campus-event-streaming:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "monitor.py"]
+          envFrom:
+            - configMapRef:
+                name: event-streaming-config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+            - name: PULSAR_SERVICE_URL
+              value: "pulsar://pulsar:6650"
+            - name: REDIS_HOST
+              value: "redis"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

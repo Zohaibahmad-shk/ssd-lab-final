@@ -1,0 +1,21 @@
+# Namespace for the Campus Event Monitoring System (CYC386 SSD Lab Final, Phase 4)
+#
+# Pod Security Standards are ENFORCED at the namespace level:
+#   enforce: restricted  - pods that violate the restricted profile are
+#                          rejected by the API server (CIS K8s Benchmark
+#                          5.2 / Pod Security Standards).
+#   audit + warn: restricted - violations are also logged / warned.
+# Apply: kubectl apply -f namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ssd-lab
+  labels:
+    app.kubernetes.io/name: campus-event-monitoring
+    app.kubernetes.io/part-of: cyc386-ssd-lab-final
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: "v1.31"
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: "v1.31"
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: "v1.31"

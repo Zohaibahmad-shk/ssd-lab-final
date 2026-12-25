@@ -1,0 +1,172 @@
+Phase 4 validation log - CYC386 SSD Lab Final
+Generated: 2026-12-23 21:28 PKT (Asia/Karachi)
+Validator: python3 + PyYAML 6.0.1 (static checks only)
+
+SCOPE OF THIS LOG - READ FIRST
+This machine CANNOT start Docker containers and CANNOT run minikube/Kubernetes.
+No docker build/run, no kubectl apply, no helm install, no kube-bench, no Trivy
+scan and no live deployment was performed here. Every check below is a
+STATIC check (YAML parsing + text/regex inspection of the hardening fields).
+Anything that needs a running cluster or container is marked NOT VERIFIED in
+reports/04-cis-compliance-report.md and must be run on the student's laptop.
+
+RESULT: 159 PASS, 0 FAIL
+PASS  YAML parse: docker/docker-compose.override.yml  -- 1 doc(s): None
+PASS  YAML parse: docker/docker-compose.yml  -- 1 doc(s): None
+PASS  YAML parse: k8s/configmaps.yaml  -- 5 doc(s): ConfigMap, ConfigMap, ConfigMap, ConfigMap, ConfigMap
+PASS  YAML parse: k8s/event-streaming.yaml  -- 5 doc(s): Deployment, Deployment, Job, Job, Job
+PASS  YAML parse: k8s/greet-service.yaml  -- 2 doc(s): Deployment, Service
+PASS  YAML parse: k8s/helm/Chart.yaml  -- 1 doc(s): None
+PASS  YAML parse: k8s/helm/values.yaml  -- 1 doc(s): None
+PASS  YAML parse: k8s/kafka-statefulset.yaml  -- 3 doc(s): Service, Service, StatefulSet
+PASS  YAML parse: k8s/namespace.yaml  -- 1 doc(s): Namespace
+PASS  YAML parse: k8s/networkpolicies.yaml  -- 7 doc(s): NetworkPolicy, NetworkPolicy, NetworkPolicy, NetworkPolicy, NetworkPolicy, NetworkPolicy, NetworkPolicy
+PASS  YAML parse: k8s/poddisruptionbudgets.yaml  -- 1 doc(s): PodDisruptionBudget
+PASS  YAML parse: k8s/policies/gatekeeper/constraints.yaml  -- 5 doc(s): K8sRequireNonRoot, K8sRequireReadOnlyRootFS, K8sDropAllCapabilities, K8sBlockLatestImages, K8sRequireResourceLimits
+PASS  YAML parse: k8s/policies/gatekeeper/constrainttemplates.yaml  -- 5 doc(s): ConstraintTemplate, ConstraintTemplate, ConstraintTemplate, ConstraintTemplate, ConstraintTemplate
+PASS  YAML parse: k8s/policies/kyverno/clusterpolicies.yaml  -- 6 doc(s): ClusterPolicy, ClusterPolicy, ClusterPolicy, ClusterPolicy, ClusterPolicy, ClusterPolicy
+PASS  YAML parse: k8s/pulsar-statefulset.yaml  -- 2 doc(s): Service, StatefulSet
+PASS  YAML parse: k8s/rbac.yaml  -- 2 doc(s): Role, RoleBinding
+PASS  YAML parse: k8s/redis-statefulset.yaml  -- 2 doc(s): Service, StatefulSet
+PASS  YAML parse: k8s/secrets.yaml  -- 2 doc(s): Secret, Secret
+PASS  YAML parse: k8s/serviceaccounts.yaml  -- 5 doc(s): ServiceAccount, ServiceAccount, ServiceAccount, ServiceAccount, ServiceAccount
+PASS  Helm template actions: k8s/helm/templates/_helpers.tpl  -- 30 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/configmaps.yaml  -- 15 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/event-streaming.yaml  -- 32 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/greet-service.yaml  -- 9 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/kafka.yaml  -- 12 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/namespace.yaml  -- 4 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/networkpolicies.yaml  -- 10 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/poddisruptionbudget.yaml  -- 2 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/pulsar.yaml  -- 9 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/redis.yaml  -- 16 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/secrets.yaml  -- 4 template actions, balanced
+PASS  Helm template actions: k8s/helm/templates/serviceaccounts-rbac.yaml  -- 7 template actions, balanced
+PASS  Dockerfile docker/greet-service/Dockerfile: pinned base tag (no :latest)
+PASS  Dockerfile docker/greet-service/Dockerfile: multi-stage build (AS)
+PASS  Dockerfile docker/greet-service/Dockerfile: non-root USER (appuser / uid 10001)
+PASS  Dockerfile docker/greet-service/Dockerfile: no ADD of remote URL
+PASS  Dockerfile docker/greet-service/Dockerfile: no secrets baked in (no ENV password, no COPY .env)
+PASS  Dockerfile docker/greet-service/Dockerfile: ends with CMD (no trailing root USER)
+PASS  Dockerfile docker/event-streaming/Dockerfile: pinned base tag (no :latest)
+PASS  Dockerfile docker/event-streaming/Dockerfile: multi-stage build (AS)
+PASS  Dockerfile docker/event-streaming/Dockerfile: non-root USER (appuser / uid 10001)
+PASS  Dockerfile docker/event-streaming/Dockerfile: no ADD of remote URL
+PASS  Dockerfile docker/event-streaming/Dockerfile: no secrets baked in (no ENV password, no COPY .env)
+PASS  Dockerfile docker/event-streaming/Dockerfile: ends with CMD (no trailing root USER)
+PASS  compose kafka: user non-root (10001:10001)
+PASS  compose kafka: read_only
+PASS  compose kafka: cap_drop ALL
+PASS  compose kafka: no-new-privileges
+PASS  compose kafka: resource limits
+PASS  compose pulsar: user non-root (10001:10001)
+PASS  compose pulsar: read_only
+PASS  compose pulsar: cap_drop ALL
+PASS  compose pulsar: no-new-privileges
+PASS  compose pulsar: resource limits
+PASS  compose redis: user non-root (10001:10001)
+PASS  compose redis: read_only
+PASS  compose redis: cap_drop ALL
+PASS  compose redis: no-new-privileges
+PASS  compose redis: resource limits
+PASS  compose greet-service: user non-root (10001:10001)
+PASS  compose greet-service: read_only
+PASS  compose greet-service: cap_drop ALL
+PASS  compose greet-service: no-new-privileges
+PASS  compose greet-service: resource limits
+PASS  compose kafka-consumer: user non-root (10001:10001)
+PASS  compose kafka-consumer: read_only
+PASS  compose kafka-consumer: cap_drop ALL
+PASS  compose kafka-consumer: no-new-privileges
+PASS  compose kafka-consumer: resource limits
+PASS  compose pulsar-consumer: user non-root (10001:10001)
+PASS  compose pulsar-consumer: read_only
+PASS  compose pulsar-consumer: cap_drop ALL
+PASS  compose pulsar-consumer: no-new-privileges
+PASS  compose pulsar-consumer: resource limits
+PASS  compose kafka: healthcheck
+PASS  compose pulsar: healthcheck
+PASS  compose redis: healthcheck
+PASS  compose greet-service: healthcheck
+PASS  compose kafka-consumer/pulsar-consumer: no healthcheck (by design, no HTTP endpoint)  -- long-running workers expose no port; liveness is the process itself
+PASS  compose: topology kept (kafka 3.8.0 / pulsar 3.3.2 / redis 7.4)
+PASS  k8s/greet-service.yaml Deployment/greet-service: pod runAsNonRoot
+PASS  k8s/greet-service.yaml Deployment/greet-service: pod seccomp RuntimeDefault
+PASS  k8s/greet-service.yaml Deployment/greet-service c/greet-service: readOnlyRootFilesystem
+PASS  k8s/greet-service.yaml Deployment/greet-service c/greet-service: drop ALL
+PASS  k8s/greet-service.yaml Deployment/greet-service c/greet-service: allowPrivilegeEscalation false
+PASS  k8s/greet-service.yaml Deployment/greet-service c/greet-service: resource limits
+PASS  k8s/greet-service.yaml Deployment/greet-service c/greet-service: pinned image (no :latest/untagged)
+PASS  k8s/greet-service.yaml Deployment/greet-service: automountServiceAccountToken false
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer: pod runAsNonRoot
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer: pod seccomp RuntimeDefault
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer c/kafka-consumer: readOnlyRootFilesystem
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer c/kafka-consumer: drop ALL
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer c/kafka-consumer: allowPrivilegeEscalation false
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer c/kafka-consumer: resource limits
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer c/kafka-consumer: pinned image (no :latest/untagged)
+PASS  k8s/event-streaming.yaml Deployment/kafka-consumer: automountServiceAccountToken false
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer: pod runAsNonRoot
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer: pod seccomp RuntimeDefault
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer c/pulsar-consumer: readOnlyRootFilesystem
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer c/pulsar-consumer: drop ALL
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer c/pulsar-consumer: allowPrivilegeEscalation false
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer c/pulsar-consumer: resource limits
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer c/pulsar-consumer: pinned image (no :latest/untagged)
+PASS  k8s/event-streaming.yaml Deployment/pulsar-consumer: automountServiceAccountToken false
+PASS  k8s/event-streaming.yaml Job/kafka-producer: pod runAsNonRoot
+PASS  k8s/event-streaming.yaml Job/kafka-producer: pod seccomp RuntimeDefault
+PASS  k8s/event-streaming.yaml Job/kafka-producer c/kafka-producer: readOnlyRootFilesystem
+PASS  k8s/event-streaming.yaml Job/kafka-producer c/kafka-producer: drop ALL
+PASS  k8s/event-streaming.yaml Job/kafka-producer c/kafka-producer: allowPrivilegeEscalation false
+PASS  k8s/event-streaming.yaml Job/kafka-producer c/kafka-producer: resource limits
+PASS  k8s/event-streaming.yaml Job/kafka-producer c/kafka-producer: pinned image (no :latest/untagged)
+PASS  k8s/event-streaming.yaml Job/kafka-producer: automountServiceAccountToken false
+PASS  k8s/event-streaming.yaml Job/pulsar-producer: pod runAsNonRoot
+PASS  k8s/event-streaming.yaml Job/pulsar-producer: pod seccomp RuntimeDefault
+PASS  k8s/event-streaming.yaml Job/pulsar-producer c/pulsar-producer: readOnlyRootFilesystem
+PASS  k8s/event-streaming.yaml Job/pulsar-producer c/pulsar-producer: drop ALL
+PASS  k8s/event-streaming.yaml Job/pulsar-producer c/pulsar-producer: allowPrivilegeEscalation false
+PASS  k8s/event-streaming.yaml Job/pulsar-producer c/pulsar-producer: resource limits
+PASS  k8s/event-streaming.yaml Job/pulsar-producer c/pulsar-producer: pinned image (no :latest/untagged)
+PASS  k8s/event-streaming.yaml Job/pulsar-producer: automountServiceAccountToken false
+PASS  k8s/event-streaming.yaml Job/monitor: pod runAsNonRoot
+PASS  k8s/event-streaming.yaml Job/monitor: pod seccomp RuntimeDefault
+PASS  k8s/event-streaming.yaml Job/monitor c/monitor: readOnlyRootFilesystem
+PASS  k8s/event-streaming.yaml Job/monitor c/monitor: drop ALL
+PASS  k8s/event-streaming.yaml Job/monitor c/monitor: allowPrivilegeEscalation false
+PASS  k8s/event-streaming.yaml Job/monitor c/monitor: resource limits
+PASS  k8s/event-streaming.yaml Job/monitor c/monitor: pinned image (no :latest/untagged)
+PASS  k8s/event-streaming.yaml Job/monitor: automountServiceAccountToken false
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka: pod runAsNonRoot
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka: pod seccomp RuntimeDefault
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/kafka: readOnlyRootFilesystem
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/kafka: drop ALL
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/kafka: allowPrivilegeEscalation false
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/kafka: resource limits
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/kafka: pinned image (no :latest/untagged)
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/format-storage: readOnlyRootFilesystem
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/format-storage: drop ALL
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/format-storage: allowPrivilegeEscalation false
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/format-storage: resource limits
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka c/format-storage: pinned image (no :latest/untagged)
+PASS  k8s/kafka-statefulset.yaml StatefulSet/kafka: automountServiceAccountToken false
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar: pod runAsNonRoot
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar: pod seccomp RuntimeDefault
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar c/pulsar: readOnlyRootFilesystem
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar c/pulsar: drop ALL
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar c/pulsar: allowPrivilegeEscalation false
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar c/pulsar: resource limits
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar c/pulsar: pinned image (no :latest/untagged)
+PASS  k8s/pulsar-statefulset.yaml StatefulSet/pulsar: automountServiceAccountToken false
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis: pod runAsNonRoot
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis: pod seccomp RuntimeDefault
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis c/redis: readOnlyRootFilesystem
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis c/redis: drop ALL
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis c/redis: allowPrivilegeEscalation false
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis c/redis: resource limits
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis c/redis: pinned image (no :latest/untagged)
+PASS  k8s/redis-statefulset.yaml StatefulSet/redis: automountServiceAccountToken false
+PASS  secrets: all password values are CHANGE-ME placeholders  -- 3 password values checked
+PASS  helm values.yaml: all default images pinned (no :latest/untagged)  -- {'greetService': 'campus-greet-service:1.0', 'eventStreaming': 'campus-event-streaming:1.0', 'kafka': 'apache/kafka:3.8.0', 'pulsar': 'apachepulsar/pulsar:3.3.2', 'redis': 'redis:7.4'}
+PASS  no :latest / untagged image in any image: field  -- bad image fields: none

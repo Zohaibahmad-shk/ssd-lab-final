@@ -1,0 +1,6 @@
+NAME             TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)              AGE
+greet-service    ClusterIP   10.96.123.200    <none>        5000/TCP             9m20s
+kafka            ClusterIP   10.99.111.13     <none>        9092/TCP             9m20s
+kafka-headless   ClusterIP   None             <none>        9092/TCP,29093/TCP   9m20s
+pulsar           ClusterIP   10.106.217.102   <none>        6650/TCP,8080/TCP    9m20s
+redis            ClusterIP   10.111.212.205   <none>        6379/TCP             9m20s

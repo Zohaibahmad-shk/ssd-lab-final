@@ -1,0 +1,8 @@
+NAME               POD-SELECTOR                                  AGE
+allow-dns          <none>                                        9m20s
+default-deny-all   <none>                                        9m20s
+event-streaming    app.kubernetes.io/component=event-streaming   9m20s
+greet-service      app.kubernetes.io/name=greet-service          9m20s
+kafka              app.kubernetes.io/component=kafka             9m20s
+pulsar             app.kubernetes.io/component=pulsar            9m20s
+redis              app.kubernetes.io/component=redis             9m20s

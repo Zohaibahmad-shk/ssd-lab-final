@@ -1,0 +1,17 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Program received signal SIGSEGV, Segmentation fault.
+0x0000000000401242 in greet ()
+rip            0x401242            0x401242 <greet+55>
+#0  0x0000000000401242 in greet ()
+#1  0x6161617461616173 in ?? ()
+#2  0x6161617661616175 in ?? ()
+
+--- offset analysis (added after the GDB run, same session) ---
+$ python3 -c "from pwn import cyclic_find; print(cyclic_find(b'saaa'), cyclic_find(b'taaa'))"
+cyclic_find(b"saaa") = 72
+cyclic_find(b"taaa") = 76
+The corrupted frame value 0x6161617461616173 is the bytes "saaataaa",
+i.e. cyclic-pattern offsets 72-79. The saved return address therefore
+starts at offset 72 (64-byte buffer + 8-byte saved RBP).

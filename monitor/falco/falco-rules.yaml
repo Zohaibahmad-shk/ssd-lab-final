@@ -1,0 +1,106 @@
+# Falco rules — Campus Event Monitoring System (Phase 6)
+#
+# REAL, deployable Falco rules, written from the sketch in
+# docs/A3-integration-final-lab-notes.md (Control 2). The sketch said
+# "alert on over-long arguments to the helper binary, alert on unexpected
+# child processes from web-facing containers" — these five rules are the
+# deployable version of that idea, plus the flag-file, shell, sensitive
+# file and outbound-connection cases from the A3 attack.
+#
+# Deploy on the laptop (Falco must be installed first):
+#   falco -c /etc/falco/falco.yaml -r monitor/falco/falco-rules.yaml
+# Alerts go to /var/log/falco.log (shipped to Loki by promtail) and, via
+# the forwarding in monitor/qradar/qradar-forwarding.md, to QRadar.
+#
+# Status: written and YAML-validated only. Falco is not installed in this
+# environment, so no rule has ever fired here. The first live alert
+# happens on the laptop during the Dec 26 demo (send an over-long
+# /greet?name=... and watch rule "Campus Helper Binary Unexpected Parent"
+# / "Campus Flag File Written").
+
+- rule: Campus Helper Binary Unexpected Parent
+  desc: >
+    The greeting helper binary (vuln / vuln_fixed) was started by a
+    process other than the Flask app (python3). In the A3 attack the
+    helper is only ever exec'd by app.py; any other parent means the
+    binary was reached by an unexpected path.
+  condition: >
+    spawned_process and container
+    and proc.name in (vuln, vuln_fixed)
+    and proc.pname != "python3"
+  output: >
+    Helper binary run with unexpected parent
+    (user=%user.name command=%proc.cmdline parent=%proc.pname
+    container=%container.name image=%container.image.repository)
+  priority: WARNING
+  tags: [process, campus, a3, mitre_execution]
+
+- rule: Campus Flag File Written
+  desc: >
+    Something wrote to a flag/exploit-marker file (/tmp/pwned.txt or a
+    flag file). In A3 the exploit writes /tmp/pwned.txt; in the lab any
+    write to these paths from a container is an exploit marker.
+  condition: >
+    open_write and container
+    and fd.name in (/tmp/pwned.txt, /tmp/flag.txt, /app/flag.txt,
+                    /tmp/pwned, /app/pwned.txt)
+  output: >
+    Flag/exploit-marker file written
+    (user=%user.name file=%fd.name command=%proc.cmdline
+    container=%container.name image=%container.image.repository)
+  priority: CRITICAL
+  tags: [filesystem, campus, a3, mitre_defense-evasion]
+
+- rule: Campus Shell Spawned In Container
+  desc: >
+    A shell was spawned inside a container by (or under) the web-facing
+    greet service. The greet service never needs a shell; a shell here
+    is the post-exploitation step of the A3 stack-overflow attack.
+  condition: >
+    spawned_process and container
+    and proc.name in (bash, sh, dash, ash)
+    and proc.pname in (vuln, vuln_fixed, python3)
+  output: >
+    Shell spawned inside container
+    (user=%user.name shell=%proc.name command=%proc.cmdline
+    parent=%proc.pname container=%container.name
+    image=%container.image.repository)
+  priority: CRITICAL
+  tags: [process, campus, a3, mitre_execution]
+
+- rule: Campus Sensitive File Read
+  desc: >
+    A container process read a sensitive file (/etc/shadow, /etc/passwd,
+    or an application .env file). The greet service and the brokers have
+    no legitimate reason to read these.
+  condition: >
+    open_read and container
+    and fd.name in (/etc/shadow, /etc/passwd, /etc/gshadow,
+                    /app/.env, /app/.env.local)
+  output: >
+    Sensitive file read from container
+    (user=%user.name file=%fd.name command=%proc.cmdline
+    container=%container.name image=%container.image.repository)
+  priority: ERROR
+  tags: [filesystem, campus, mitre_credential-access]
+
+- rule: Campus Greet Service Outbound Connection
+  desc: >
+    The greet-service container opened an outbound connection to a
+    non-localhost address. The service only talks to localhost (Flask on
+    127.0.0.1:5000, helper binary via exec); outbound traffic is
+    exfiltration or C2 behaviour. Loopback and the internal Docker
+    network are excluded.
+  condition: >
+    evt.type = connect and container.name = "greet-service"
+    and fd.typechar = "4"
+    and not fd.rip in ("127.0.0.1")
+    and not fd.rip = "10.0.0.0/8"
+    and not fd.rip = "172.16.0.0/12"
+    and not fd.rip = "192.168.0.0/16" 
+  output: >
+    Outbound connection from greet-service container
+    (user=%user.name command=%proc.cmdline dest=%fd.rip:%fd.rport
+    container=%container.name image=%container.image.repository)
+  priority: WARNING
+  tags: [network, campus, mitre_command-and-control]

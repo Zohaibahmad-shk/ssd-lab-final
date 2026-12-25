@@ -1,0 +1,16 @@
+====== Secret Path ======
+secret/data/campus/redis
+
+======= Metadata =======
+Key                Value
+---                -----
+created_time       2026-12-25T16:20:15.041116818Z
+custom_metadata    <nil>
+deletion_time      n/a
+destroyed          false
+version            1
+
+====== Data ======
+Key         Value
+---         -----
+password    CHANGEME-redis-dummy-password

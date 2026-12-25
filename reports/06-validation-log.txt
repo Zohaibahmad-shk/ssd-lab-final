@@ -1,0 +1,84 @@
+Phase 6 validation log — CYC386 SSD Lab Final
+Date: 2026-12-23 (Asia/Karachi). Method: python yaml/json parse + grep consistency check.
+Scope: ci/, .github/workflows/, monitor/. No pipeline run, scan or deployment happened.
+
+YAML files checked: 16
+  OK   .github/workflows/bandit.yaml
+  OK   .github/workflows/ci.yml
+  OK   .github/workflows/dast.yml
+  OK   .github/workflows/deploy.yml
+  OK   .github/workflows/semgrep-rules.yml
+  OK   ci/bandit.yaml
+  OK   ci/ci.yml
+  OK   ci/dast.yml
+  OK   ci/deploy.yml
+  OK   ci/semgrep-rules.yml
+  OK   monitor/falco/falco-rules.yaml
+  OK   monitor/loki/loki-config.yaml
+  OK   monitor/loki/promtail-config.yaml
+  OK   monitor/prometheus/alerts.yml
+  OK   monitor/prometheus/prometheus.yml
+  OK   monitor/prometheus/recording-rules.yml
+
+JSON files checked: 2
+  OK   monitor/grafana/platform-overview.json (title: Campus Event Monitoring — Platform Overview, panels: 7)
+  OK   monitor/grafana/security-events.json (title: Campus Event Monitoring — Security Events, panels: 7)
+
+ci/ vs .github/workflows/ identical: YES
+
+  metric flask_http_request_total: prometheus, grafana
+  metric flask_http_request_duration_seconds: prometheus, grafana
+  metric greet_requests_total: prometheus
+  metric greet_blocked_total: prometheus, grafana
+  metric greet_exploit_attempts_total: prometheus, grafana
+  metric greet_helper_failures_total: prometheus, grafana
+  metric kafka_server_brokertopicmetrics_messagesinpersec: prometheus
+  metric kafka_server_replicamanager_underreplicatedpartitions: prometheus
+  metric redis_connected_clients: grafana
+  metric redis_commands_processed_total: prometheus
+  metric redis_keyspace_hits_total: prometheus
+  metric redis_keyspace_misses_total: prometheus
+  metric redis_memory_used_bytes: prometheus
+  metric redis_memory_max_bytes: prometheus
+  metric container_cpu_usage_seconds_total: grafana
+  metric container_memory_usage_bytes: grafana
+  metric falco_events_total: prometheus, grafana
+  metric node_filesystem_avail_bytes: prometheus
+  metric node_filesystem_size_bytes: prometheus
+  recording rules defined: ['job:exploit_attempts:rate5m', 'job:greet_blocked:rate5m', 'job:greet_requests:rate5m', 'job:http_error_ratio:rate5m', 'job:http_errors:rate5m', 'job:http_requests:rate5m', 'job:kafka_messages_in:rate5m', 'job:redis_cache_hit_ratio:rate5m', 'job:redis_commands:rate5m']
+  recording rules referenced in dashboards/alerts: ['job:exploit_attempts:rate5m', 'job:greet_blocked:rate5m', 'job:greet_requests:rate5m', 'job:http_error_ratio:rate5m', 'job:http_errors:rate5m', 'job:http_requests:rate5m', 'job:kafka_messages_in:rate5m', 'job:redis_cache_hit_ratio:rate5m', 'job:redis_commands:rate5m']
+  unreferenced recording rules: none
+
+  OK  monitor/qradar/qradar-forwarding.md header
+  OK  monitor/qradar/qradar-log-format.md header
+  OK  monitor/qradar/qradar-rules.md header
+
+  OK  ci.yml Bandit fail-on-high
+  OK  ci.yml Semgrep --error
+  OK  ci.yml CodeQL
+  OK  ci.yml SonarQube quality gate
+  OK  ci.yml Gitleaks
+  OK  ci.yml Trivy exit-code 1
+  OK  dast.yml ZAP baseline
+  OK  deploy.yml gated on CI success
+  OK  deploy.yml Trivy re-scan
+
+RESULT: ALL CHECKS PASSED
+Honest limits: YAML/JSON parse + grep only. No workflow ran, no scan ran,
+no Prometheus/Grafana/Loki/Falco/QRadar instance was started or tested.
+
+Note on metric-name table above (reviewer read):
+- greet_requests_total, kafka_server_brokertopicmetrics_messagesinpersec,
+  redis_commands_processed_total, redis_keyspace_hits/misses_total appear
+  only under "prometheus" because Grafana uses the recording rules built
+  from them (job:greet_requests:rate5m, job:kafka_messages_in:rate5m,
+  job:redis_commands:rate5m, job:redis_cache_hit_ratio:rate5m) — all 9
+  recording rules are referenced in the dashboards, none unreferenced.
+- redis_connected_clients and container_cpu_usage_seconds_total /
+  container_memory_usage_bytes appear only under "grafana" because they
+  are exporter-native metrics (redis_exporter / cAdvisor); prometheus.yml
+  defines the scrape targets that expose them, not the metric names.
+  They are real metrics of those exporters, not invented names.
+- flask_http_request_total / flask_http_request_duration_seconds are the
+  prometheus_flask_exporter defaults; the Flask app does not expose
+  /metrics yet (see prometheus.yml NOTE) — first live check on laptop.

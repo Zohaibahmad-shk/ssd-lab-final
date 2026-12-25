@@ -1,0 +1,13 @@
+=== ack / redelivery demonstration ===
+A message that is received but NOT acknowledged must come back when the consumer re-subscribes.
+consumer started: subscription=campus-monitor-shared (Shared) topic=persistent://public/default/campus-events
+step 1: receive one message and close WITHOUT acknowledging it
+received EVT-101 (message id (3,0,-1,-1)) - not acknowledged, closing consumer
+step 2: subscribe again - the broker redelivers the unacknowledged message
+redelivered EVT-101 (message id (3,0,-1,-1)) - same event, now acknowledging it
+DUPLICATE EVT-101 skipped (already processed)
+redelivery demo done: unacknowledged messages are NOT lost, they come back
+    "campus-monitor-redelivery" : {
+      "msgBacklog" : 9,
+    "campus-monitor-shared" : {
+      "msgBacklog" : 0,

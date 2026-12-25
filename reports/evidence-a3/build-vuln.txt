@@ -1,0 +1,8 @@
+vuln.c: In function 'echo_msg':
+Built ./vuln
+--- vuln (readelf fallback) ---
+NX:        disabled (RWE stack)
+Canary:    disabled
+PIE:       disabled
+RELRO:     present
+BIND_NOW:  partial/no
